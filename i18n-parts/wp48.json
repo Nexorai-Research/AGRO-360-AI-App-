@@ -1,0 +1,224 @@
+{
+ "en": {
+  "nav": {
+   "billBooks": "Bill books"
+  },
+  "featureDesc": {
+   "billBooks": "Separate numbered books for kinds of bills."
+  },
+  "wp48": {
+   "rateType": "Rate type",
+   "billBook": "Bill book",
+   "normalSeries": "Normal series",
+   "salesman": "Salesman",
+   "noSalesman": "None",
+   "findSalesman": "Find a salesman",
+   "freight": "Transport charge (₹)",
+   "postage": "Postage / courier charge (₹)",
+   "badAmount": "Enter rupees and paise, 0 or more.",
+   "reminder": "Payment reminder date",
+   "reminderBad": "Enter a date (YYYY-MM-DD) not before the bill date.",
+   "editBill": "Edit bill",
+   "editHint": "The bill is cancelled and a new bill, with a new number, takes its place when you save. If the new bill cannot be made, this one stays as it is.",
+   "editReason": "Why is it being edited? (at least 5 characters)",
+   "openCounter": "Open on the counter",
+   "editing": "Editing bill {{number}}: saving cancels it and issues a new bill in its place. Reason: {{reason}}",
+   "stopEditing": "Stop editing",
+   "cannotEdit": "This bill cannot be edited: it is cancelled or has a return.",
+   "editOnline": "A bill can be edited only while online.",
+   "saveEdit": "Save edited bill",
+   "replaces": "Replaces bill {{number}}.",
+   "lineDiscount": "Line discount {{amount}}",
+   "rate": {
+    "normal": "Normal",
+    "credit": "Credit",
+    "wholesale": "Wholesale"
+   },
+   "tot": {
+    "freight": "Transport charge",
+    "postage": "Postage / courier charge"
+   },
+   "books": {
+    "title": "Bill books",
+    "hint": "A separately numbered book for each kind of bill.",
+    "add": "New bill book",
+    "branch": "Branch",
+    "code": "Code (capital letters)",
+    "name": "Name",
+    "fy": "Financial year",
+    "prefix": "Number starts with",
+    "padding": "Digits in the number",
+    "nextNumber": "Next number",
+    "status": "Status",
+    "active": "In use",
+    "inactive": "Switched off",
+    "locked": "Numbers have been issued from this book, so its number format can no longer change.",
+    "save": "Save",
+    "close": "Close",
+    "saved": "Bill book saved.",
+    "added": "Bill book added.",
+    "none": "No bill books yet.",
+    "next": "Next number {{number}} · bills made: {{count}}",
+    "change": "Change {{name}}",
+    "v": {
+     "branchId": "Choose the branch.",
+     "code": "Code: 1 to 20 capital letters, digits or underscores.",
+     "name": "Name: 1 to 60 characters.",
+     "fy": "Financial year looks like 2026-27.",
+     "prefix": "Number starts with: 1 to 14 letters, digits, / or -.",
+     "padding": "Digits: a whole number from 1 to 10.",
+     "nextNumber": "Number: a whole number, at least 1.",
+     "tooLong": "The start text and the digits together may be at most 16 characters (GST)."
+    }
+   }
+  }
+ },
+ "hi": {
+  "nav": {
+   "billBooks": "बिल बुक"
+  },
+  "featureDesc": {
+   "billBooks": "बिल के प्रकार के लिए अलग नंबर वाली बुक।"
+  },
+  "wp48": {
+   "rateType": "रेट का प्रकार",
+   "billBook": "बिल बुक",
+   "normalSeries": "सामान्य सीरीज़",
+   "salesman": "सेल्समैन",
+   "noSalesman": "कोई नहीं",
+   "findSalesman": "सेल्समैन खोजें",
+   "freight": "ढुलाई खर्च (₹)",
+   "postage": "डाक / कूरियर खर्च (₹)",
+   "badAmount": "रुपये और पैसे लिखें, 0 या अधिक।",
+   "reminder": "भुगतान याद दिलाने की तारीख",
+   "reminderBad": "बिल की तारीख से पहले की न हो ऐसी तारीख (YYYY-MM-DD) लिखें।",
+   "editBill": "बिल बदलें",
+   "editHint": "सहेजने पर यह बिल रद्द होकर नए नंबर वाला नया बिल बनता है। नया बिल न बन सके तो यह बिल जैसा है वैसा रहता है।",
+   "editReason": "क्यों बदल रहे हैं? (कम से कम 5 अक्षर)",
+   "openCounter": "काउंटर पर खोलें",
+   "editing": "बिल {{number}} बदल रहे हैं: सहेजने पर यह रद्द होगा और इसकी जगह नया बिल बनेगा। कारण: {{reason}}",
+   "stopEditing": "बदलना रोकें",
+   "cannotEdit": "यह बिल बदला नहीं जा सकता: यह रद्द है या इसमें वापसी है।",
+   "editOnline": "बिल केवल ऑनलाइन रहते बदला जा सकता है।",
+   "saveEdit": "बदला हुआ बिल सहेजें",
+   "replaces": "बिल {{number}} की जगह।",
+   "lineDiscount": "लाइन छूट {{amount}}",
+   "rate": {
+    "normal": "सामान्य",
+    "credit": "उधार",
+    "wholesale": "थोक"
+   },
+   "tot": {
+    "freight": "ढुलाई खर्च",
+    "postage": "डाक / कूरियर खर्च"
+   },
+   "books": {
+    "title": "बिल बुक",
+    "hint": "हर तरह के बिल के लिए अलग नंबर वाली बुक।",
+    "add": "नई बिल बुक",
+    "branch": "शाखा",
+    "code": "कोड (बड़े अक्षर)",
+    "name": "नाम",
+    "fy": "वित्तीय वर्ष",
+    "prefix": "नंबर की शुरुआत",
+    "padding": "नंबर में अंक",
+    "nextNumber": "अगला नंबर",
+    "status": "स्थिति",
+    "active": "चालू",
+    "inactive": "बंद",
+    "locked": "इस बुक से नंबर जारी हो चुके हैं, इसलिए नंबर का ढाँचा अब नहीं बदल सकता।",
+    "save": "सहेजें",
+    "close": "बंद करें",
+    "saved": "बिल बुक सहेजी गई।",
+    "added": "बिल बुक जोड़ी गई।",
+    "none": "अभी कोई बिल बुक नहीं।",
+    "next": "अगला नंबर {{number}} · बने बिल: {{count}}",
+    "change": "{{name}} बदलें",
+    "v": {
+     "branchId": "शाखा चुनें।",
+     "code": "कोड: 1 से 20 बड़े अक्षर, अंक या अंडरस्कोर।",
+     "name": "नाम: 1 से 60 अक्षर।",
+     "fy": "वित्तीय वर्ष 2026-27 जैसा लिखें।",
+     "prefix": "नंबर की शुरुआत: 1 से 14 अक्षर, अंक, / या -।",
+     "padding": "अंक: 1 से 10 तक पूर्ण संख्या।",
+     "nextNumber": "नंबर: पूर्ण संख्या, कम से कम 1।",
+     "tooLong": "शुरुआत के अक्षर और अंक मिलाकर अधिकतम 16 (GST)।"
+    }
+   }
+  }
+ },
+ "mr": {
+  "nav": {
+   "billBooks": "बिल बुक"
+  },
+  "featureDesc": {
+   "billBooks": "बिलाच्या प्रकारासाठी वेगळ्या क्रमांकाची बुके."
+  },
+  "wp48": {
+   "rateType": "दराचा प्रकार",
+   "billBook": "बिल बुक",
+   "normalSeries": "सामान्य मालिका",
+   "salesman": "विक्रेता",
+   "noSalesman": "कोणी नाही",
+   "findSalesman": "विक्रेता शोधा",
+   "freight": "वाहतूक खर्च (₹)",
+   "postage": "टपाल / कुरियर खर्च (₹)",
+   "badAmount": "रुपये आणि पैसे लिहा, 0 किंवा जास्त.",
+   "reminder": "पैसे आठवणीची तारीख",
+   "reminderBad": "बिलाच्या तारखेआधीची नसलेली तारीख (YYYY-MM-DD) लिहा.",
+   "editBill": "बिल बदला",
+   "editHint": "जतन केल्यावर हे बिल रद्द होऊन नव्या क्रमांकाचे नवीन बिल तयार होते. नवीन बिल न झाल्यास हे बिल तसेच राहते.",
+   "editReason": "का बदलत आहात? (किमान 5 अक्षरे)",
+   "openCounter": "काउंटरवर उघडा",
+   "editing": "बिल {{number}} बदलत आहात: जतन केल्यावर ते रद्द होईल आणि त्याऐवजी नवीन बिल होईल. कारण: {{reason}}",
+   "stopEditing": "बदलणे थांबवा",
+   "cannotEdit": "हे बिल बदलता येत नाही: ते रद्द आहे किंवा त्यावर परतावा आहे.",
+   "editOnline": "बिल फक्त ऑनलाइन असतानाच बदलता येते.",
+   "saveEdit": "बदललेले बिल जतन करा",
+   "replaces": "बिल {{number}} च्या जागी.",
+   "lineDiscount": "ओळ सूट {{amount}}",
+   "rate": {
+    "normal": "सामान्य",
+    "credit": "उधार",
+    "wholesale": "घाऊक"
+   },
+   "tot": {
+    "freight": "वाहतूक खर्च",
+    "postage": "टपाल / कुरियर खर्च"
+   },
+   "books": {
+    "title": "बिल बुक",
+    "hint": "प्रत्येक प्रकारच्या बिलासाठी वेगळ्या क्रमांकाचे बुक.",
+    "add": "नवीन बिल बुक",
+    "branch": "शाखा",
+    "code": "कोड (मोठी अक्षरे)",
+    "name": "नाव",
+    "fy": "आर्थिक वर्ष",
+    "prefix": "क्रमांकाची सुरुवात",
+    "padding": "क्रमांकातील अंक",
+    "nextNumber": "पुढील क्रमांक",
+    "status": "स्थिती",
+    "active": "वापरात",
+    "inactive": "बंद",
+    "locked": "या बुकमधून क्रमांक दिले गेले आहेत, त्यामुळे क्रमांकाची रचना आता बदलता येत नाही.",
+    "save": "जतन करा",
+    "close": "बंद करा",
+    "saved": "बिल बुक जतन झाले.",
+    "added": "बिल बुक जोडले.",
+    "none": "अजून बिल बुक नाही.",
+    "next": "पुढील क्रमांक {{number}} · झालेली बिले: {{count}}",
+    "change": "{{name}} बदला",
+    "v": {
+     "branchId": "शाखा निवडा.",
+     "code": "कोड: 1 ते 20 मोठी अक्षरे, अंक किंवा अंडरस्कोर.",
+     "name": "नाव: 1 ते 60 अक्षरे.",
+     "fy": "आर्थिक वर्ष 2026-27 असे लिहा.",
+     "prefix": "क्रमांकाची सुरुवात: 1 ते 14 अक्षरे, अंक, / किंवा -.",
+     "padding": "अंक: 1 ते 10 पूर्ण संख्या.",
+     "nextNumber": "क्रमांक: पूर्ण संख्या, किमान 1.",
+     "tooLong": "सुरुवातीची अक्षरे आणि अंक मिळून जास्तीत जास्त 16 (GST)."
+    }
+   }
+  }
+ }
+}

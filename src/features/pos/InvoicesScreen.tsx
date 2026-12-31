@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -22,6 +22,7 @@ import { colors, radius, lineStrong, surface } from '@/ui/theme';
 import { StateView } from '../stock/StateView';
 import { printInvoice, shareInvoicePdf } from './print';
 import { InvoiceDocs } from './InvoiceDocs';
+import { MIN_REASON } from './counter-api';
 import { todayIST } from '../collections/receipt';
 import { fetchPayModes } from './api';
 import { ListFilters } from '../lists/ListFilters';
@@ -65,7 +66,7 @@ export default function InvoicesScreen() {
   }));
   const [docsId, setDocsId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [mode, setMode] = useState<'return' | 'cancel' | null>(null);
+  const [mode, setMode] = useState<'return' | 'cancel' | 'edit' | null>(null);
   const [detail, setDetail] = useState<InvoiceDetail | null>(null);
   const [lineId, setLineId] = useState('');
   const [qty, setQty] = useState('');
@@ -95,7 +96,7 @@ export default function InvoicesScreen() {
     staleTime: 5 * 60_000,
   });
 
-  async function open(i: InvoiceRow, m: 'return' | 'cancel') {
+  async function open(i: InvoiceRow, m: 'return' | 'cancel' | 'edit') {
     setFailure(null);
     setMsg(null);
     setOpenId(i.id);
@@ -241,6 +242,9 @@ export default function InvoicesScreen() {
             {can(PERM2.cancel) && i.status === 'FINALIZED' ? (
               <Button kind="ghost" label={t('invoices.cancel')} onPress={() => void open(i, 'cancel')} />
             ) : null}
+            {can(PERM2.pos) && can(PERM2.cancel) && i.status === 'FINALIZED' ? (
+              <Button kind="ghost" label={t('wp48.editBill')} onPress={() => void open(i, 'edit')} />
+            ) : null}
           </View>
           {can(PERM2.print) && i.status === 'FINALIZED' ? (
             docsId === i.id ? (
@@ -269,6 +273,29 @@ export default function InvoicesScreen() {
                     t('invoices.cancelled', { number: i.number }),
                   )
                 }
+              />
+            </View>
+          ) : null}
+
+          {openId === i.id && mode === 'edit' ? (
+            <View style={s.panel}>
+              <Text style={s.sub}>{t('wp48.editHint')}</Text>
+              <TextInput
+                value={reason}
+                onChangeText={setReason}
+                placeholder={t('wp48.editReason')}
+                accessibilityLabel={t('wp48.editReason')}
+                maxLength={460}
+                style={s.input}
+              />
+              <Button
+                label={t('wp48.openCounter')}
+                disabled={reason.trim().length < MIN_REASON}
+                onPress={() => {
+                  setMode(null);
+                  setOpenId(null);
+                  router.push({ pathname: '/pos', params: { editId: i.id, editReason: reason.trim() } });
+                }}
               />
             </View>
           ) : null}
