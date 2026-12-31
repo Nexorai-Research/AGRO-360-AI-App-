@@ -73,6 +73,7 @@ export const MODULES: AppModule[] = [
       { key: 'crmVillages', href: '/crm/villages', icon: '🗺️' },
       { key: 'crmEngagement', href: '/crm/engagement', icon: '💬' },
       { key: 'complaintInsights', href: '/complaints/insights', icon: '📊' },
+      { key: 'whatsappLog', href: '/whatsapp', icon: '🟢' },
     ],
   },
   {
@@ -108,6 +109,8 @@ export const MODULES: AppModule[] = [
       { key: 'reportsMore', href: '/reports-more', icon: '📑' },
       { key: 'gstr1', href: '/gstr1', icon: '🧾' },
       { key: 'gstCalc', href: '/gst-calculator', icon: '🧮' },
+      { key: 'dailyTx', href: '/daily-transactions', icon: '🗒️' },
+      { key: 'ownerDaily', href: '/owner-daily', icon: '📨' },
       { key: 'agriRegisters', href: '/agri-registers', icon: '🌱' },
       { key: 'stkValuation', href: '/inventory-valuation', icon: '💰' },
       { key: 'stkRep', href: '/purchase-reports', icon: '📊' },
@@ -186,6 +189,7 @@ export const MODULES: AppModule[] = [
       { key: 'franchiseAccess', href: '/franchise-access', icon: '🎚️' },
       { key: 'platformAudit', href: '/platform-audit', icon: '🔍' },
       { key: 'platformObservability', href: '/platform-observability', icon: '📡' },
+      { key: 'platformWhatsapp', href: '/platform-whatsapp', icon: '🟢' },
     ],
   },
   {
