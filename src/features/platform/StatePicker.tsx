@@ -1,9 +1,9 @@
 // Web parity phase 54: the state of a franchise is picked from the GST state list, as on the web (apps/web/src/gst-states.js).
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/ui/Button';
-import { Chips, Field, Notice, kit } from '../hr/kit';
+import { Chips, Field, Notice } from '../hr/kit';
 import { stateName, stateOptions } from './franchise-login';
 
 export function StatePicker({

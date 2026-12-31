@@ -43,7 +43,8 @@ export function PaymentReminders() {
     enabled: s.ready && allowed,
     retry: false,
   });
-  const items = q.data;
+  // a row without what is owed is not a reminder
+  const items = q.data?.filter((x) => typeof x.invoiceId === 'string' && typeof x.outstanding === 'string');
   // a convenience: a failed load shows nothing, the screens show the dues anyway
   if (!allowed || closed || !items?.length || hidden.get(s.userId) === todayIST()) return null;
   const sum = dueSummary(items);

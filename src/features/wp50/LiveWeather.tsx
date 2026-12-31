@@ -69,7 +69,7 @@ export function LiveWeather({ locations }: { locations: { id: string; name: stri
           <Text style={kit.name}>{t('wp50.wx.tips')}</Text>
           {advisories(w).map((tip) => (
             <Text key={tip.key} style={[kit.sub, { color: TONE[tip.level] }]}>
-              {`${t(`wp50.wx.tip.${tip.key}.title`)}. ${t(`wp50.wx.tip.${tip.key}.detail`, tip.params)}`}
+              {`${t(`wp50.wx.tip.${tip.key}.title`)}. ${t(`wp50.wx.tip.${tip.key}.detail`, tip.params ?? {})}`}
             </Text>
           ))}
           <Text style={kit.sub}>{t('wp50.wx.source', { source: w.source })}</Text>

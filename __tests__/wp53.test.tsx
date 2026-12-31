@@ -98,7 +98,7 @@ describe('web parity 53: cancel, report dates, instalments', () => {
       ),
     );
     await openPromises();
-    await fireEvent.press(screen.getByLabelText('New promise'));
+    await fireEvent.press(screen.getByLabelText('New promise to pay'));
     await fireEvent.changeText(screen.getByLabelText('Search customer'), 'Si');
     await fireEvent.press(await screen.findByLabelText('Sita'));
     await fireEvent.changeText(screen.getByLabelText('Amount promised'), '900');

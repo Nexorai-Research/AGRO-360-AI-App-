@@ -1464,3 +1464,176 @@ Not run against the real backend or a phone. Copied from the web's `gst-calc.js`
 |---|---|---|
 | 46.1 GST calculator (add or take out GST), shown with `tax.gst_calculator.use`; a screen of its own, not a header button | DONE for the arithmetic; the screen is not rendered in a test | `__tests__/wp46.test.ts` |
 | 46.2 Interest calculator on the credit interest screen: customer, dates, rate per year, month or day, days without interest | DONE for the checks; the panel is not rendered in a test | `__tests__/wp46.test.ts` |
+
+## Web parity, phase 47: credential management and "Login As User"
+
+Typecheck passed. Tests (`__tests__/wp47.test.tsx`, `__tests__/wp47-auth.test.tsx`) are written but had not finished a run when this line was written; lint and the full suite not run. Not run against the real backend or a phone. Screen: `app/user-credentials.tsx`.
+
+Built: user sign-in list and search; issued password show/hide; change username and password; add user with a password; details, sign-in history, activity; deactivate/reactivate; Login As User with banner, pass in secure storage, offline billing blocked inside. Limits: no copy button, screenshots not blocked.
+
+## Web parity, phase 48: sales counter (bill charges, bill books, salesman, rate type, reminder date, Edit Bill)
+
+Mocked API, not run against the real backend or a phone. Copied from the web's `sales.js`, `sales.controller.ts`, `bill-books.ts`, `salesmen.ts`, `finalize-invoice.ts` and `edit-invoice.ts`.
+
+| Feature | State | Test |
+|---|---|---|
+| 48.1 Transport and postage charges, bill book, salesman and rate type on the counter; charges in the totals; kept in held bills | Built; the request body is tested, the boxes are not rendered in a test | `__tests__/wp48.test.tsx` |
+| 48.2 Payment reminder date, asked and sent only when something is left on credit | Built; the checks are tested, the box is not rendered in a test | `__tests__/wp48.test.tsx` |
+| 48.3 Edit bill from the invoices list (reason, then the counter; `POST /sales/invoices/:id/edit`); needs `sales.pos.use` and `sales.invoice.cancel` | Built; the cart and the call are tested, the screens are not | `__tests__/wp48.test.tsx` |
+| 48.4 Bill books screen: list, add, change with the version (`sales.settings.manage`) | Built; the checks are tested, the screen is not rendered in a test | `__tests__/wp48.test.tsx` |
+| Offline: charges are sent with a saved bill and added to the estimate. No reminder date offline, no edit offline, and the estimate does not use a rate type's own price | Limit | - |
+| Not built: "the customer promises to pay" tick at the counter; salesman, rate and reminder are not shown on the invoices list | Not built | - |
+
+## Web parity, phase 49: bulk purchase entry, supplier item codes, supplier messages
+
+Mocked, not run against the real backend or a phone. Copied from the web's `purchase.js`, `bulk-scan-e4.js`, `bulk-sheet.js` and the API controllers. Screens: `app/purchase-bulk.tsx`, `app/supplier-extras.tsx`.
+
+| Feature | State | Test |
+|---|---|---|
+| 49.1 CSV rows: read, correct, check (dry run), save all or none | DONE for reading the CSV and for check-before-save on the rows; picking a file and the template are not tested | `__tests__/wp49.test.tsx` |
+| 49.2 Scan of a PDF or photo: upload, wait, open the original, fill, confirm, check, post, reject, release, link | Built; only the confirm and fill bodies are tested, the screens are not rendered in a test | `__tests__/wp49.test.tsx` (bodies) |
+| 49.3 Supplier item codes: list, propose, verify, disable | Built, not tested | - |
+| 49.4 Message to chosen or all active suppliers, and the last messages | Built, not tested | - |
+| Not built: reading Excel on the phone (save as CSV), adding a missing supplier, product, unit or tax from the bill, camera capture inside the app (the file picker is used) | Not built | - |
+
+## Web parity, phase 50: WhatsApp, daily report, daily transactions, live weather, issue decisions
+
+NOT VERIFIED: typecheck and jest timed out before the deadline; lint passed on the changed src files and test. Not run against the backend or a phone.
+
+## Web parity phase 51: form (field) configuration
+
+| Item | State |
+| --- | --- |
+| Configuration screen: module, part and form pickers; shown, required, switched on, can be changed; search, filter, select all, reset to default | Done, tested (`__tests__/wp51.test.tsx`, `adm-config-settings.test.tsx`) |
+| Rules applied to forms: customers, products, suppliers (both forms), employees, expenses, complaints, stock adjustments, stock transfers, opening stock (single), supplier payments, salary advances | Done. Rule helper and complaint form tested; the other forms are covered only by their earlier tests with no configuration |
+| Rules on users, documents, devices, villages, bank accounts, leave types, receipts, supplier notes, opening stock import and the smaller forms | Not built. The server still enforces them |
+| Assistant business writes through server approval | Not built |
+| HSN suggestion, ban / block sale from the product list, "Clear filters" button | Not built |
+| Filters on supplier payments, stock, stock adjustments, transfers, reorder | Not built |
+
+Not run on a device or against a live server.
+
+## Phase 52 (partial)
+
+Written, NOT verified (typecheck, lint and tests did not finish before the deadline): gate passes (/challans), payment reminder card on bills and receipts, village-wise and owed/we-owe print (/outstanding).
+Limits: no "Move date" in the reminder; "Receive payment" opens the receipt form without the customer chosen; "Hide for today" lasts only while the app is open.
+Not built: shop setup and settings preview, invoice board, module dashboards and Home widgets, owner login copy.
+
+## Phase 53: cancelling promises, report dates and instalments (web parity)
+
+Texts in `i18n-parts/wp53.json`.
+
+| Feature | State | Test |
+|---|---|---|
+| 53.1 Cancelling a pending promise asks for a reason (3 to 200 characters); for an instalment, this one only or the whole schedule. Shown only to people who may record promises | DONE | `__tests__/wp53.test.tsx` |
+| 53.2 Promise report limited by promise date (from, to; either may be blank) | DONE | `__tests__/wp53.test.tsx` |
+| 53.3 A new promise can be split into 2 to 12 whole-rupee instalments, 1 to 12 months apart, with the schedule shown before saving | DONE | `__tests__/wp53.test.tsx` |
+| Limit: tested against mocks only, not run on a device or a live server. The app does not yet ask before a new promise replaces pending ones (the server replaces them, as before) | Limit | - |
+
+## Web parity phase 54
+
+- DONE: the state of a franchise (new and edit) is picked from the GST state list, with a search.
+- DONE: observability has the quick choices Today, This month and Last month (the web's last 7 / 30 / 90 days were already there). No calendar; dates are still typed.
+- DONE: a checked product import has Edit, which returns to the import card at the top of import history. The file has to be picked again.
+- Tests: `__tests__/wp54.test.tsx`. Not run on a device.
+
+## Web parity, phase 47: credential management and "Login As User"
+
+Typecheck passed. Tests (`__tests__/wp47.test.tsx`, `__tests__/wp47-auth.test.tsx`) are written but had not finished a run when this line was written; lint and the full suite not run. Not run against the real backend or a phone. Screen: `app/user-credentials.tsx`.
+
+Built: user sign-in list and search; issued password show/hide; change username and password; add user with a password; details, sign-in history, activity; deactivate/reactivate; Login As User with banner, pass in secure storage, offline billing blocked inside. Limits: no copy button, screenshots not blocked.
+
+## Web parity, phase 48: sales counter (bill charges, bill books, salesman, rate type, reminder date, Edit Bill)
+
+Mocked API, not run against the real backend or a phone. Copied from the web's `sales.js`, `sales.controller.ts`, `bill-books.ts`, `salesmen.ts`, `finalize-invoice.ts` and `edit-invoice.ts`.
+
+| Feature | State | Test |
+|---|---|---|
+| 48.1 Transport and postage charges, bill book, salesman and rate type on the counter; charges in the totals; kept in held bills | Built; the request body is tested, the boxes are not rendered in a test | `__tests__/wp48.test.tsx` |
+| 48.2 Payment reminder date, asked and sent only when something is left on credit | Built; the checks are tested, the box is not rendered in a test | `__tests__/wp48.test.tsx` |
+| 48.3 Edit bill from the invoices list (reason, then the counter; `POST /sales/invoices/:id/edit`); needs `sales.pos.use` and `sales.invoice.cancel` | Built; the cart and the call are tested, the screens are not | `__tests__/wp48.test.tsx` |
+| 48.4 Bill books screen: list, add, change with the version (`sales.settings.manage`) | Built; the checks are tested, the screen is not rendered in a test | `__tests__/wp48.test.tsx` |
+| Offline: charges are sent with a saved bill and added to the estimate. No reminder date offline, no edit offline, and the estimate does not use a rate type's own price | Limit | - |
+| Not built: "the customer promises to pay" tick at the counter; salesman, rate and reminder are not shown on the invoices list | Not built | - |
+
+## Web parity, phase 49: bulk purchase entry, supplier item codes, supplier messages
+
+Mocked, not run against the real backend or a phone. Copied from the web's `purchase.js`, `bulk-scan-e4.js`, `bulk-sheet.js` and the API controllers. Screens: `app/purchase-bulk.tsx`, `app/supplier-extras.tsx`.
+
+| Feature | State | Test |
+|---|---|---|
+| 49.1 CSV rows: read, correct, check (dry run), save all or none | DONE for reading the CSV and for check-before-save on the rows; picking a file and the template are not tested | `__tests__/wp49.test.tsx` |
+| 49.2 Scan of a PDF or photo: upload, wait, open the original, fill, confirm, check, post, reject, release, link | Built; only the confirm and fill bodies are tested, the screens are not rendered in a test | `__tests__/wp49.test.tsx` (bodies) |
+| 49.3 Supplier item codes: list, propose, verify, disable | Built, not tested | - |
+| 49.4 Message to chosen or all active suppliers, and the last messages | Built, not tested | - |
+| Not built: reading Excel on the phone (save as CSV), adding a missing supplier, product, unit or tax from the bill, camera capture inside the app (the file picker is used) | Not built | - |
+
+## Web parity, phase 5: AI
+
+All rows: mocked API, not run against the real backend or a phone. Copied from the web pages `ai.js` and `ai-analytics.js`. Owner parts need `ai.governance.manage`, like the web. Texts are in `i18n-parts/wp5.json`.
+
+| Feature | State | Test |
+|---|---|---|
+| 5.1 AI inbox: list, mark one read, mark all read (`/ai/inbox`); on the AI digest screen | DONE | `__tests__/wp5.test.tsx` |
+| 5.2 AI settings: on / off, monthly calls, margin, cash, shop hours (`GET/PUT /ai/settings`, If-Match); on AI governance | DONE | `__tests__/wp5.test.tsx` |
+| 5.3 Search aliases: counts, add, switch on / off with the version (`/ai/search/aliases`); on AI governance. The web's product search box on that tab is not repeated here | DONE | `__tests__/wp5.test.tsx` |
+| 5.4 Campaign drafts and a campaign message from the assistant (`GET /ai/campaigns/drafts`, `POST /ai/recommendations/campaign-message`) | NOT BUILT | - |
+| 5.5 Weather: branch locations, rules, fetch now (`/ai/weather/locations`, `/rules`, `/refresh`); on the weather screen | DONE | `__tests__/wp5.test.tsx` |
+| 5.6 Agro knowledge CSV import: checked first (nothing saved), then imported as drafts (`POST /ai/agro/knowledge/import`); on advisory | DONE | `__tests__/wp5.test.tsx` (logic only; the file picker is not exercised) |
+| 5.7 Crop requirement factors: list, add, change (expectedVersion), remove (`/ai/crops/factors`); on the crop map | DONE | `__tests__/wp5.test.tsx` |
+| 5.8 Ask the AI what to reorder: stock-out check first, a reorder recommendation only when it says RECOMMEND (`POST /ai/forecast/stockout`, `/ai/recommendations/reorder`); on forecast | DONE | `__tests__/wp5.test.tsx` |
+| 5.9 OCR document review before confirm (`PUT /ai/ocr/documents/:id/review`) | NOT BUILT | - |
+
+## Web parity, phase 50: WhatsApp, daily report, daily transactions, live weather, issue decisions
+
+NOT VERIFIED: typecheck and jest timed out before the deadline; lint passed on the changed src files and test. Not run against the backend or a phone.
+
+## Web parity phase 51: form (field) configuration
+
+| Item | State |
+| --- | --- |
+| Configuration screen: module, part and form pickers; shown, required, switched on, can be changed; search, filter, select all, reset to default | Done, tested (`__tests__/wp51.test.tsx`, `adm-config-settings.test.tsx`) |
+| Rules applied to forms: customers, products, suppliers (both forms), employees, expenses, complaints, stock adjustments, stock transfers, opening stock (single), supplier payments, salary advances | Done. Rule helper and complaint form tested; the other forms are covered only by their earlier tests with no configuration |
+| Rules on users, documents, devices, villages, bank accounts, leave types, receipts, supplier notes, opening stock import and the smaller forms | Not built. The server still enforces them |
+| Assistant business writes through server approval | Not built |
+| HSN suggestion, ban / block sale from the product list, "Clear filters" button | Not built |
+| Filters on supplier payments, stock, stock adjustments, transfers, reorder | Not built |
+
+Not run on a device or against a live server.
+
+## Phase 52 (partial)
+
+Written, NOT verified (typecheck, lint and tests did not finish before the deadline): gate passes (/challans), payment reminder card on bills and receipts, village-wise and owed/we-owe print (/outstanding).
+Limits: no "Move date" in the reminder; "Receive payment" opens the receipt form without the customer chosen; "Hide for today" lasts only while the app is open.
+Not built: shop setup and settings preview, invoice board, module dashboards and Home widgets, owner login copy.
+
+## Phase 53: cancelling promises, report dates and instalments (web parity)
+
+Texts in `i18n-parts/wp53.json`.
+
+| Feature | State | Test |
+|---|---|---|
+| 53.1 Cancelling a pending promise asks for a reason (3 to 200 characters); for an instalment, this one only or the whole schedule. Shown only to people who may record promises | DONE | `__tests__/wp53.test.tsx` |
+| 53.2 Promise report limited by promise date (from, to; either may be blank) | DONE | `__tests__/wp53.test.tsx` |
+| 53.3 A new promise can be split into 2 to 12 whole-rupee instalments, 1 to 12 months apart, with the schedule shown before saving | DONE | `__tests__/wp53.test.tsx` |
+| Limit: tested against mocks only, not run on a device or a live server. The app does not yet ask before a new promise replaces pending ones (the server replaces them, as before) | Limit | - |
+
+## Web parity phase 54
+
+- DONE: the state of a franchise (new and edit) is picked from the GST state list, with a search.
+- DONE: observability has the quick choices Today, This month and Last month (the web's last 7 / 30 / 90 days were already there). No calendar; dates are still typed.
+- DONE: a checked product import has Edit, which returns to the import card at the top of import history. The file has to be picked again.
+- Tests: `__tests__/wp54.test.tsx`. Not run on a device.
+
+## Web parity, phases 47 to 54: merged and checked together (1 January 2027)
+
+Phases 47 to 54 were built in parallel and several were committed before their tests had run. After merging: typecheck, lint (no errors) and the full test suite were run on the merged code (mocked API only; nothing on a phone or the real backend). Where a row above says DONE, read it as "DONE (mocked client)" only where it names a test.
+
+Not built yet:
+- Assistant business writes through server approval (`/assistant/proposals*`).
+- HSN suggestion, ban / block sale from the product list, "Clear filters" button.
+- Search and filters on supplier payments, stock, stock adjustments, transfers and reorder.
+- Field configuration on the smaller forms (users, documents, devices, villages, bank accounts, receipts and others).
+- Guided shop setup, invoice board view, module dashboard tabs, the two Home widgets, a Copy button for the owner's login.
+- Excel reading in bulk purchase; adding a missing supplier or product from a bill.
+- The web's View / Edit / Delete row meanings for customers, orders and receipts.

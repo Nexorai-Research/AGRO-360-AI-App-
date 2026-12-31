@@ -26,7 +26,7 @@ const json = (status: number, body: unknown) => ({
   headers: { get: () => null },
 });
 beforeAll(() => {
-  global.fetch = jest.fn(async (url: string, init: { headers: Record<string, string> }) => {
+  globalThis.fetch = jest.fn(async (url: string, init: { headers: Record<string, string> }) => {
     const pass = init.headers['X-Impersonation'];
     calls.push({ url, pass });
     if (url.endsWith(':impersonate'))
