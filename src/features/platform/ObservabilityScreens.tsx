@@ -11,6 +11,8 @@ import {
   Card,
   Chips,
   Field,
+  useAction,
+  useActionKey,
   Gate,
   Line,
   Notice,
@@ -20,6 +22,7 @@ import {
   useFailureText,
 } from '../hr/kit';
 import { isPlatformUser } from './PlatformScreens';
+import { Check } from '@/ui/kit';
 import { todayIST } from '../collections/receipt';
 import {
   defaultPeriod,
@@ -77,6 +80,8 @@ interface Issue {
   lastAt: string | null;
   status: number | null;
   sample: string | null;
+  /** The administrator's decision about this spot, if any (franchise view only). */
+  state?: { status: 'ACKNOWLEDGED' | 'RESOLVED' | 'DISMISSED'; note: string | null } | null;
 }
 interface Profile {
   adoption: string;
@@ -247,7 +252,7 @@ function DailyCard({ daily }: { daily: Daily[] }) {
     </Card>
   );
 }
-function Issues({ list }: { list: Issue[] }) {
+function Issues({ list, onChanged }: { list: Issue[]; onChanged?: () => void }) {
   const { t } = useTranslation();
   return (
     <Card>
@@ -263,9 +268,103 @@ function Issues({ list }: { list: Issue[] }) {
             {i.status ? ` · HTTP ${i.status}` : ''}
             {i.sample && !/^HTTP \d+$/.test(i.sample) ? ` · ${i.sample}` : ''}
           </Text>
+          {i.state ? (
+            <Text style={kit.sub}>
+              {t(`wp50.obs.status.${i.state.status}`)}
+              {i.state.note ? ` · ${i.state.note}` : ''}
+            </Text>
+          ) : null}
+          {onChanged ? <IssueActions issue={i} onChanged={onChanged} /> : null}
         </View>
       ))}
     </Card>
+  );
+}
+/** Edit, delete (hide from the list) or restore one trouble spot. Only the decision is stored; events are never changed. */
+function IssueActions({ issue: i, onChanged }: { issue: Issue; onChanged: () => void }) {
+  const { t } = useTranslation();
+  const { client } = useAuth();
+  const key = useActionKey();
+  const a = useAction(key);
+  const [mode, setMode] = useState<'' | 'edit' | 'delete'>('');
+  const dismissed = i.state?.status === 'DISMISSED';
+  const [status, setStatus] = useState<string>(dismissed ? 'OPEN' : (i.state?.status ?? 'OPEN'));
+  const [note, setNote] = useState(i.state?.note ?? '');
+  const spot = { surface: i.surface, route: i.route };
+  const send = (path: string, body: Record<string, unknown>, done: string) =>
+    void a.run(
+      () => client!.post(path, { body, idempotencyKey: key.keyFor(`${path}|${JSON.stringify(body)}`) }),
+      done,
+      () => {
+        setMode('');
+        onChanged();
+      },
+    );
+  const clear = (done: string) => send('/observability/issues/state:clear', spot, done);
+  return (
+    <>
+      {a.msg ? <Notice tone="ok" text={a.msg} /> : null}
+      {a.failure ? <Notice tone="error" text={a.failure} /> : null}
+      <Button
+        kind="ghost"
+        label={t('wp50.obs.edit', { route: i.route })}
+        onPress={() => setMode(mode === 'edit' ? '' : 'edit')}
+      />
+      {dismissed ? (
+        <Button
+          kind="ghost"
+          label={t('wp50.obs.restore', { route: i.route })}
+          disabled={a.busy}
+          onPress={() => clear(t('wp50.obs.restored'))}
+        />
+      ) : (
+        <Button
+          kind="ghost"
+          label={t('wp50.obs.delete', { route: i.route })}
+          onPress={() => setMode(mode === 'delete' ? '' : 'delete')}
+        />
+      )}
+      {mode === 'edit' ? (
+        <>
+          <Chips
+            label={t('wp50.obs.statusLabel')}
+            options={['OPEN', 'ACKNOWLEDGED', 'RESOLVED'].map((id) => ({ id, label: t(`wp50.obs.status.${id}`) }))}
+            value={status}
+            onChange={setStatus}
+          />
+          {status === 'OPEN' ? null : <Field label={t('wp50.obs.note')} value={note} onChange={setNote} />}
+          <Button
+            label={t('wp50.obs.save')}
+            disabled={a.busy || note.length > 500}
+            onPress={() =>
+              status === 'OPEN'
+                ? clear(t('wp50.obs.updated'))
+                : send(
+                    '/observability/issues/state',
+                    { ...spot, status, note: note.trim() || null },
+                    t('wp50.obs.updated'),
+                  )
+            }
+          />
+        </>
+      ) : null}
+      {mode === 'delete' ? (
+        <>
+          <Text style={kit.sub}>{t('wp50.obs.confirm')}</Text>
+          <Button
+            label={t('wp50.obs.confirmDelete')}
+            disabled={a.busy}
+            onPress={() =>
+              send(
+                '/observability/issues/state',
+                { ...spot, status: 'DISMISSED', note: i.state?.note ?? null },
+                t('wp50.obs.deleted'),
+              )
+            }
+          />
+        </>
+      ) : null}
+    </>
   );
 }
 function Tiles({ rows }: { rows: [string, string, boolean?][] }) {
@@ -463,10 +562,14 @@ export function ObservabilityScreen() {
   const [search, setSearch] = useState('');
   const [user, setUser] = useState<string | null>(null);
   const allowed = can(OBS_PERM);
+  const [showDeleted, setShowDeleted] = useState(false);
   const q = useQuery({
-    queryKey: ['obs', me?.userId ?? '', 'overview', periodKey(period)],
+    queryKey: ['obs', me?.userId ?? '', 'overview', periodKey(period), showDeleted],
     queryFn: ({ signal }) =>
-      client!.get<Overview>('/observability/overview', { query: periodQuery(period), signal }),
+      client!.get<Overview>('/observability/overview', {
+        query: { ...periodQuery(period), ...(showDeleted ? { dismissed: 'true' } : {}) },
+        signal,
+      }),
     enabled: client !== null && me !== null && allowed && user === null,
     retry,
   });
@@ -592,7 +695,12 @@ export function ObservabilityScreen() {
                 ))}
               </>
             ) : null}
-            {o && tab === 'issues' ? <Issues list={o.issues} /> : null}
+            {o && tab === 'issues' ? (
+              <>
+                <Check label={t('wp50.obs.showDeleted')} value={showDeleted} onChange={setShowDeleted} />
+                <Issues list={o.issues} onChanged={() => void q.refetch()} />
+              </>
+            ) : null}
           </Gate>
         </>
       )}
