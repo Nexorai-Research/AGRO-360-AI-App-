@@ -1433,3 +1433,14 @@ Mocked API, not run against the real backend or a phone. Copied from the web's `
 | Feature | State | Test |
 |---|---|---|
 | 43.1 Pay a supplier lists the unpaid bills (date, days overdue, amount due) and any advance; ticking bills fills the amount and allocates to them (`GET /procurement/suppliers/:id/dues`, `allocations`) | DONE for the arithmetic; the list on the screen is not rendered in a test | `__tests__/wp43.test.ts` |
+
+## Web parity, phase 44: reminders by hand, promise dates and the promise report
+
+Mocked API, not run against the real backend or a phone. Copied from the web's `collections.js`, `promise-flows.js` and `collections.ts`.
+
+| Feature | State | Test |
+|---|---|---|
+| 44.1 Credit reminders: everyone who owes, tick up to 100, send by WhatsApp or SMS, result with held back and owing nothing | DONE (mocked client) | `__tests__/wp44.test.tsx` |
+| 44.2 Move a pending promise's date, with a future date, a reason and the date seen | DONE for the checks; the box is not rendered in a test | `__tests__/wp44.test.tsx` |
+| 44.3 Promise report by customer or by staff member | Built, no test of its own | - |
+| Not built: the web's payment reminder popup, "promise from the counter", cancel with a reason and scope, instalment schedules, date range on the report | Not built | - |

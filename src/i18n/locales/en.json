@@ -7661,5 +7661,33 @@
     "overdue": "{{days}} days overdue",
     "more": "Showing {{shown}} of {{count}} unpaid bills.",
     "advance": "{{amount}} is already with this supplier as an advance."
+  },
+  "wp44": {
+    "reschedule": "Move the date",
+    "newDate": "New date (YYYY-MM-DD)",
+    "badDate": "Choose a future date that differs from the present one.",
+    "reason": "Why is it moved?",
+    "badReason": "Say why, in 3 to 200 characters.",
+    "move": "Save the new date",
+    "moved": "Promise date moved.",
+    "report": "Promise report",
+    "byCustomer": "By customer",
+    "byStaff": "By staff member",
+    "reportFailed": "The report could not be loaded.",
+    "noRows": "No promises to report.",
+    "line": "Kept {{kept}}, partly {{partial}}, broken {{broken}}, pending {{pending}}",
+    "rate": "{{rate}}% kept",
+    "promised": "judged promises {{amount}}",
+    "debtors": "Remind customers who owe",
+    "search": "Search by name or mobile",
+    "listFailed": "The list could not be loaded.",
+    "noDebtors": "Nobody owes anything.",
+    "send": "Send reminder ({{count}})",
+    "queued": "Queued: {{count}}.",
+    "sentNow": "Sent now: {{count}}.",
+    "failed": "Failed: {{count}}.",
+    "held": "Held back (consent or opt-out): {{count}}.",
+    "none": "Owe nothing: {{count}}.",
+    "noProvider": "No message provider is connected yet, so they wait in the outbox."
   }
 }

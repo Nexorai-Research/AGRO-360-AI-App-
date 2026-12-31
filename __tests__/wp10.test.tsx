@@ -221,6 +221,7 @@ describe('screens', () => {
     mockGet.mockResolvedValue({ items: [{ id: 'c1', name: 'Kharif offer', channel: 'SMS' }] });
     mockPost.mockResolvedValue({ payload: { customerIds: ['a'] } });
     await render(<CampaignMessage text="Urea is in stock" branch="b1" />, { wrapper });
+    await screen.findByText(/Kharif offer/);
     await fireEvent.press(await screen.findByText('Save as a proposal'));
     await waitFor(() =>
       expect(mockPost).toHaveBeenCalledWith('/ai/recommendations/campaign-message', {

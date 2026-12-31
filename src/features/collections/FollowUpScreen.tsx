@@ -21,6 +21,7 @@ import {
   type Outcome,
 } from './extras-api';
 import { buildOutcome, buildPromise, outcomeErrors, promiseErrors } from './extras-logic';
+import { PromiseReport, RescheduleBox } from './PromiseExtras';
 
 type Tab = 'tasks' | 'promises' | 'receipts';
 
@@ -285,6 +286,7 @@ export default function FollowUpScreen() {
               </View>
             </View>
           )}
+          <PromiseReport />
           <Gate
             q={promises}
             ns="followup"
@@ -303,6 +305,9 @@ export default function FollowUpScreen() {
                     status: t(`followup.pstatus.${p.status}`, { defaultValue: p.status }),
                   })}
                 </Text>
+                {p.status === 'PENDING' && can(XPERM.promise) ? (
+                  <RescheduleBox id={p.id} date={p.promiseDate} />
+                ) : null}
                 {p.status === 'PENDING' ? (
                   <Button
                     kind="ghost"
