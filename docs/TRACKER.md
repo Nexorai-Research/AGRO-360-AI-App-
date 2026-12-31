@@ -1455,3 +1455,12 @@ Mocked API, not run against the real backend or a phone. Copied from the web's `
 | 45.2 Recipes: list, add (1 to 30 materials), switch off | DONE for the list and the rules; the form is not sent in a test | `__tests__/wp45.test.tsx` |
 | 45.3 Production from a recipe and the last 20 runs | Built; not tested | - |
 | Limits: batches are listed for the product across warehouses (the server refuses one that is not in the chosen warehouse) | Limit | - |
+
+## Web parity, phase 46: GST calculator and interest calculator
+
+Not run against the real backend or a phone. Copied from the web's `gst-calc.js` and `interest.ts`.
+
+| Feature | State | Test |
+|---|---|---|
+| 46.1 GST calculator (add or take out GST), shown with `tax.gst_calculator.use`; a screen of its own, not a header button | DONE for the arithmetic; the screen is not rendered in a test | `__tests__/wp46.test.ts` |
+| 46.2 Interest calculator on the credit interest screen: customer, dates, rate per year, month or day, days without interest | DONE for the checks; the panel is not rendered in a test | `__tests__/wp46.test.ts` |

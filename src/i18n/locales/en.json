@@ -624,7 +624,8 @@
     "syncDesk": "Offline sync desk",
     "franchiseAccess": "Franchise access",
     "userAccess": "Access control",
-    "stockMake": "Convert and produce"
+    "stockMake": "Convert and produce",
+    "gstCalc": "GST calculator"
   },
   "pos": {
     "title": "New bill",
@@ -2005,7 +2006,8 @@
     "syncDesk": "Phones, offline bills to decide",
     "franchiseAccess": "Tick the menus and features a franchise may use",
     "userAccess": "Tick the menus and features one person may use",
-    "stockMake": "Change one product into another, keep recipes and make stock from them."
+    "stockMake": "Change one product into another, keep recipes and make stock from them.",
+    "gstCalc": "Add GST to an amount, or take it out."
   },
   "modules": {
     "account": {
@@ -7727,5 +7729,37 @@
     "make": "Make it",
     "made": "Production recorded.",
     "noRuns": "No production yet."
+  },
+  "wp46": {
+    "gstTitle": "GST calculator",
+    "mode": "The amount is",
+    "add": "Before GST",
+    "remove": "With GST",
+    "amount": "Amount (rupees)",
+    "rates": "Common rates",
+    "gstRate": "GST rate (%)",
+    "badNumbers": "Write an amount with up to 2 decimals and a rate from 0 to 100.",
+    "net": "Before GST: {{amount}}",
+    "gst": "GST: {{amount}}",
+    "gross": "Total: {{amount}}",
+    "interest": "Interest calculator",
+    "customer": "Customer",
+    "from": "From (YYYY-MM-DD)",
+    "to": "To (YYYY-MM-DD)",
+    "rate": "Rate (%)",
+    "grace": "Days without interest (optional)",
+    "PER_YEAR": "Per year",
+    "PER_MONTH": "Per month",
+    "PER_DAY": "Per day",
+    "work": "Work out the interest",
+    "pick": "Choose a customer from the list.",
+    "badDate": "Write the date like 2027-01-31.",
+    "badTo": "The end date must be a date on or after the start.",
+    "badRate": "Write a rate greater than 0.",
+    "badGrace": "Write whole days from 0 to 365.",
+    "failed": "The interest could not be worked out.",
+    "total": "Interest: {{amount}}",
+    "due": "Still due: {{amount}}",
+    "days": "{{days}} days"
   }
 }

@@ -104,6 +104,7 @@ export const MODULES: AppModule[] = [
       { key: 'reports', href: '/reports', icon: '📊' },
       { key: 'reportsMore', href: '/reports-more', icon: '📑' },
       { key: 'gstr1', href: '/gstr1', icon: '🧾' },
+      { key: 'gstCalc', href: '/gst-calculator', icon: '🧮' },
       { key: 'agriRegisters', href: '/agri-registers', icon: '🌱' },
       { key: 'stkValuation', href: '/inventory-valuation', icon: '💰' },
       { key: 'stkRep', href: '/purchase-reports', icon: '📊' },
