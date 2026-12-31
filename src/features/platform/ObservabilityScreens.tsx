@@ -30,6 +30,7 @@ import {
   isCustom,
   periodKey,
   periodQuery,
+  quickPeriods,
   rangeError,
   type Period,
 } from './obs-period';
@@ -160,7 +161,9 @@ export function PeriodBar({
 }) {
   const { t } = useTranslation();
   const today = todayIST();
-  const [open, setOpen] = useState(isCustom(value));
+  const quick = quickPeriods(today);
+  const chosen = isCustom(value) ? quick.find((q) => q.from === value.from && q.to === value.to) : undefined;
+  const [open, setOpen] = useState(isCustom(value) && !chosen);
   const [from, setFrom] = useState(value.from || earliestDay(today));
   const [to, setTo] = useState(value.to || today);
   const err = rangeError(from, to, today);
@@ -169,17 +172,24 @@ export function PeriodBar({
     id: d,
     label: t('wp12.ob.lastDays', { count: Number(d) }),
   }));
-  if (custom) options.push({ id: 'custom', label: t('wp27.custom') });
+  if (custom) {
+    options.push(...quick.map((q) => ({ id: q.id, label: t(`wp54.quick.${q.id}`) })));
+    options.push({ id: 'custom', label: t('wp27.custom') });
+  }
   return (
     <>
       <Chips
         label={t('wp12.ob.period')}
         options={options}
-        value={showRange ? 'custom' : value.days}
+        value={showRange ? 'custom' : custom && chosen ? chosen.id : value.days}
         onChange={(id) => {
           if (id === 'custom') return setOpen(true);
           setOpen(false);
-          onChange({ days: id, from: '', to: '' });
+          const q = quick.find((x) => x.id === id);
+          if (!q) return onChange({ days: id, from: '', to: '' });
+          setFrom(q.from);
+          setTo(q.to);
+          onChange({ days: value.days, from: q.from, to: q.to });
         }}
       />
       {showRange ? (

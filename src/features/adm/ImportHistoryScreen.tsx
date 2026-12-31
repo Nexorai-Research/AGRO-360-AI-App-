@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, Share, Text } from 'react-native';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +34,8 @@ export default function ImportHistoryScreen() {
   const [filter, setFilter] = useState<ListFilter>(emptyFilter());
   const { client, can, userId } = useAccess();
   const r = useRun(userId);
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const ready = client !== null && userId !== '' && can(P.productImport);
 
   const jobs = useInfiniteQuery({
@@ -59,10 +61,11 @@ export default function ImportHistoryScreen() {
     }, t('imp.reportReady'));
 
   return (
-    <ScrollView contentContainerStyle={k.page}>
+    <ScrollView ref={page} contentContainerStyle={k.page}>
       <Text style={k.title}>{t('imp.title')}</Text>
       <Text style={k.sub}>{t('imp.hint')}</Text>
       <Banner msg={r.msg} failure={r.failure} />
+      {editing !== null ? <Text style={k.sub}>{t('wp54.imports.editHint', { file: editing })}</Text> : null}
       <ProductImportCard />
       <ListFilters
         value={filter}
@@ -83,6 +86,17 @@ export default function ImportHistoryScreen() {
           <Text style={k.sub}>{t('imp.rows', { total: j.totalRows, errors: j.errorRows })}</Text>
           <Text style={k.sub}>{outcome(j, t as never)}</Text>
           {j.status === 'COMMITTED' ? <Text style={k.sub}>{t('wp31.imports.applied')}</Text> : null}
+          {j.status !== 'COMMITTED' ? (
+            // as on the web: a checked file that was never applied is fixed and checked again on the import card
+            <Button
+              kind="ghost"
+              label={t('wp54.imports.edit')}
+              onPress={() => {
+                setEditing(j.filename ?? '-');
+                page.current?.scrollTo({ y: 0, animated: true });
+              }}
+            />
+          ) : null}
           <Button kind="ghost" label={t('imp.report')} disabled={r.busy} onPress={() => report(j)} />
         </Card>
       ))}
