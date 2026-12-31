@@ -117,7 +117,7 @@ describe('GSTR-1', () => {
   });
 
   it('hides the freeze buttons without the snapshot permission', async () => {
-    mockMe.permissions = ['compliance.gst.view'];
+    mockMe.permissions = ['compliance.gst_sales.view'];
     mockGet.mockResolvedValue(gstr1);
     await render(<Gstr1Screen />, { wrapper });
     await screen.findByText('27AAAAA0000A1Z5');
@@ -213,7 +213,7 @@ describe('licences hub', () => {
   });
 
   it('hides write buttons when the user can only view', async () => {
-    mockMe.permissions = ['compliance.registers.view'];
+    mockMe.permissions = ['compliance.registers.view', 'compliance.registration.view'];
     mockGet.mockResolvedValue(regs);
     await render(<HubScreen hub="licences" />, { wrapper });
     await screen.findByText('PST-01 · CIR-123');

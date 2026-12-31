@@ -4,7 +4,7 @@ import { positiveDecimal, realDay } from '../customers/extras-api';
 // Web parity 1.10: customer credit / debit adjustments (UC-356).
 // apps/web/src/pages/collections.js adjustmentsTab; modules/credit/src/application/adjustments.ts (parseAdjustment, CREDIT_ACCOUNTS, DEBIT_ACCOUNTS).
 
-export const ADJ_PERM = { view: 'reports.receivables', post: 'credit.adjustment' } as const;
+export const ADJ_PERM = { view: 'credit.adjustment.view', post: 'credit.adjustment' } as const;
 export type AdjKind = 'CREDIT' | 'DEBIT';
 /** The closed list of accounts on the other side of the receivable; a credit and a debit use different ones. */
 export const ACCOUNTS: Record<AdjKind, readonly string[]> = {

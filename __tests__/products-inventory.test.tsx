@@ -279,7 +279,7 @@ describe('inventory screens', () => {
   });
 
   test('adjustment: draft can be submitted with a key; approve is hidden without the right; reject needs a reason', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['inventory.view', 'inventory.adjust.create'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['inventory.view', 'inventory.adjust.view', 'inventory.adjust.create'] };
     mockGet.mockResolvedValue({ items: [adj(), adj({ id: 'a-2', number: 'ADJ-2', status: 'SUBMITTED' })] });
     mockPost.mockResolvedValue({});
     await render(<AdjustmentsScreen />, { wrapper });

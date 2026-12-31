@@ -201,7 +201,7 @@ export function humanise(s: string): string {
 }
 
 // ---- GSTR-1 ------------------------------------------------------------------------------------------------------------------------------
-export const GST_VIEW = 'compliance.gst.view';
+export const GST_VIEW = 'compliance.gst_sales.view';
 export const GST_SNAPSHOT = 'compliance.gst.snapshot';
 
 export interface Gstr1 {

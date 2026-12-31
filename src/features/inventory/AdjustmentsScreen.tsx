@@ -31,7 +31,7 @@ export default function AdjustmentsScreen() {
   const qc = useQueryClient();
   const userId = me?.userId ?? '';
   const can = (p: string) => me?.permissions === undefined || me.permissions.includes(p);
-  const ready = client !== null && me !== null && can(PERM.view);
+  const ready = client !== null && me !== null && can(PERM.adjustView);
   const ak = useActionKey();
 
   const [form, setForm] = useState(false);
@@ -99,7 +99,7 @@ export default function AdjustmentsScreen() {
   const act = (a: Adjustment, action: 'submit' | 'cancel' | 'approve', done: string) =>
     run(() => adjustAction(client!, a.id, action, ak.keyFor(`${a.id}|${action}`)), done);
 
-  if (!can(PERM.view)) return <StateView state="denied" message={t('adjust.denied')} />;
+  if (!can(PERM.adjustView)) return <StateView state="denied" message={t('adjust.denied')} />;
   if (list.isPending && list.fetchStatus !== 'idle') return <StateView state="loading" />;
   if (list.error) {
     const m = errorMessage(list.error);

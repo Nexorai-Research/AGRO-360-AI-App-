@@ -7,6 +7,7 @@ import type { ApiClient } from '@/api/client';
 
 export const PERM = {
   view: 'customer.view',
+  page: 'crm.complaint.view',
   create: 'customer.complaint',
   resolve: 'customer.complaint.resolve',
 } as const;

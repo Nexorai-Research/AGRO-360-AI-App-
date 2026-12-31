@@ -27,7 +27,7 @@ export default function TransfersScreen() {
   const qc = useQueryClient();
   const userId = me?.userId ?? '';
   const can = (p: string) => me?.permissions === undefined || me.permissions.includes(p);
-  const ready = client !== null && me !== null && can(PERM.view);
+  const ready = client !== null && me !== null && can(PERM.transferView);
   const ak = useActionKey();
 
   const [mode, setMode] = useState<null | 'transfer' | 'damage'>(null);
@@ -98,7 +98,7 @@ export default function TransfersScreen() {
     setMode(m);
   };
 
-  if (!can(PERM.view)) return <StateView state="denied" message={t('transfers.denied')} />;
+  if (!can(PERM.transferView)) return <StateView state="denied" message={t('transfers.denied')} />;
   if (list.isPending && list.fetchStatus !== 'idle') return <StateView state="loading" />;
   if (list.error) {
     const m = errorMessage(list.error);

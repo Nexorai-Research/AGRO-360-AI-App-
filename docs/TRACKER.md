@@ -1399,3 +1399,17 @@ Mocked API, not run against the real backend or a phone. Copied from the web's `
 | 33 Hindi and Marathi for every new text of phases 25 to 38: written by hand in each phase and checked by a script that every English key has a Hindi and a Marathi text (none missing). The 19 other languages show English for the new texts; their reported coverage was recounted | DONE for Hindi and Marathi; the 19 others Limit | `__tests__/wp15.test.tsx` |
 | NOT built yet (phase 31): the same search, status and date filters on supplier payments, stock, stock adjustments, stock transfers and reorder; suppliers already have a search; the web's row meanings View / Edit / Delete for customers, orders, receipts (customer Delete makes inactive, order Delete cancels, receipt Delete reverses, an audit record says why it cannot change) are the actions the app already has on those screens, not a new menu; "Edit" of a checked import does not go back to the import screen. Home: the web's "customers who owe" and "biggest stock lines" widgets do not exist on the app's home, so they have no tap | Not built | - |
 | Limits: lists filter the rows already loaded (up to 100 or 200, as the web does); dates are typed as YYYY-MM-DD. Hindi and Marathi need a native check | Limit | - |
+
+## Web parity, phase 40: new permission codes
+
+Mocked API, not run against the real backend or a phone. Copied from the web's migrations 0106 to 0114 and the route guards at web commit `1a5ce53` (31 December 2026).
+
+| Feature | State | Test |
+|---|---|---|
+| 40.1 Compliance: each tab asks for its own `compliance.<tab>.view` (hub tabs, GSTR-1, GSTR-3B, HSN, input credit, settings) | DONE (mocked client) | `__tests__/wp40.test.tsx`, `__tests__/cmp-screens.test.tsx` |
+| 40.2 Collections: cheques, write-offs, settlements, adjustments, promises and efficiency ask for their new view codes | DONE (mocked client) | `__tests__/wp40.test.tsx`, `__tests__/sal-collections.test.tsx` |
+| 40.3 Stock adjustments and transfers: `inventory.adjust.view`, `inventory.transfer.view` | DONE (mocked client) | `__tests__/wp40.test.tsx` |
+| 40.4 Brands and manufacturers: separate add, edit and delete codes instead of `product.brand.manage` | DONE (mocked client) | `__tests__/wp29.test.tsx`, `__tests__/stk-catalogue.test.tsx` |
+| 40.5 Customer menu pages: complaints, villages, customer tools, engagement ask for their page code | DONE (mocked client) | `__tests__/cus-tools.test.tsx`, `__tests__/cus-engagement.test.tsx`, `__tests__/cus-villages.test.tsx`, `__tests__/complaints-followup.test.tsx` |
+| Not built: the land fields of a new customer keep `customer.farm` (the web split it per field); platform observability codes are not changed (the screen is shown by role) | Limit | - |
+| 40.6 Found while testing (1 January 2027): the accounting export filled "From" with 1 April of the calendar year, a future date from January to March. It now uses the start of the running financial year | DONE (mocked client) | `__tests__/fx-finance.test.tsx` |

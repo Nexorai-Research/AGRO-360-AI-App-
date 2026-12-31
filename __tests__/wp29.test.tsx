@@ -36,7 +36,11 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 const ALL = [
   'product.view',
-  'product.brand.manage',
+  'product.brand.create',
+  'product.brand.update',
+  'product.manufacturer.create',
+  'product.manufacturer.update',
+  'product.manufacturer.delete',
   'product.uom.manage',
   'org.document.view',
   'org.document.manage',

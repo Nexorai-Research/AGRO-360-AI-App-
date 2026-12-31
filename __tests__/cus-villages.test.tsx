@@ -30,6 +30,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 const ALL = [
   'customer.view',
+  'territory.view',
   'territory.manage',
   'territory.assign',
   'customer.crop',
@@ -193,7 +194,7 @@ describe('villages tab', () => {
   });
 
   test('without territory.manage there are no add or edit buttons', async () => {
-    mockMe.permissions = ['customer.view'];
+    mockMe.permissions = ['customer.view', 'territory.view'];
     await render(<VillagesScreen />, { wrapper });
     await screen.findByText('Uruli');
     expect(screen.queryByLabelText('Add a village')).toBeNull();

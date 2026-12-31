@@ -186,7 +186,7 @@ describe('complaints list', () => {
     expect(mockGet).not.toHaveBeenCalled();
   });
   test('new-complaint button hidden without customer.complaint', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.view'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.view', 'crm.complaint.view'] };
     mockGet.mockResolvedValue({ items: [cmp()] });
     await render(<ComplaintsScreen />, { wrapper });
     await screen.findByText('CMP-1 · Ramesh Patil');
@@ -242,7 +242,7 @@ describe('complaint form', () => {
     expect(mockPost.mock.calls.map((c) => c[1].idempotencyKey)).toEqual(['key-1', 'key-2']);
   });
   test('denied without permission', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.view'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.view', 'crm.complaint.view'] };
     await render(<ComplaintFormScreen />, { wrapper });
     expect(await screen.findByText('You do not have permission to register complaints.')).toBeTruthy();
   });
@@ -276,7 +276,7 @@ describe('complaint detail', () => {
     expect(mockPost.mock.calls[0]![1].body).toEqual({ to: 'RESOLVED', text: 'seed replaced' });
   });
   test('status controls hidden without resolve permission', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.view'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.view', 'crm.complaint.view'] };
     mockGet.mockResolvedValue(cmp());
     await render(<ComplaintDetailScreen />, { wrapper });
     await screen.findByText('CMP-1');

@@ -214,7 +214,7 @@ describe('cheque register', () => {
     expect(mockPost.mock.calls[0]![1].body).toEqual({ reason: 'insufficient funds', charge: '150.00' });
   });
   test('buttons are hidden without receipt.cheque', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.ledger.view'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.ledger.view', 'credit.cheque.view'] };
     mockGet.mockResolvedValue({ items: [cheque()] });
     await show();
     await screen.findByText('Ramesh Patil · ₹5,000.00');
@@ -285,7 +285,7 @@ describe('receipts', () => {
     expect(spy).toHaveBeenCalledWith({ message: expect.stringContaining('RC-1') });
   });
   test('allocate and take back are hidden without receipt.allocate', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.ledger.view'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.ledger.view', 'credit.cheque.view'] };
     await open();
     expect(screen.queryByLabelText('Apply to oldest dues')).toBeNull();
     expect(screen.queryByLabelText('Take back allocation')).toBeNull();
@@ -360,7 +360,7 @@ describe('customer credit', () => {
     expect(mockPost.mock.calls[0]![1].body).toEqual({ reason: 'cheque bounced' });
   });
   test('limit and hold controls are hidden without the rights', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.ledger.view'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['customer.ledger.view', 'credit.cheque.view'] };
     await pick();
     expect(screen.queryByLabelText('Set limit')).toBeNull();
     expect(screen.queryByLabelText('Put on hold')).toBeNull();
@@ -476,7 +476,7 @@ describe('collection desk', () => {
     expect(mockPost.mock.calls[0]![1].body).toEqual({ note: 'ok' });
   });
   test('approve is hidden without credit.writeoff.approve', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['reports.receivables', 'credit.writeoff'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['reports.receivables', 'credit.writeoff', 'credit.writeoff.view'] };
     await show();
     await screen.findByText('WO-1 · Sunita Jadhav · ₹900.00');
     expect(screen.queryByLabelText('Approve WO-1')).toBeNull();

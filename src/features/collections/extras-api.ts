@@ -9,6 +9,7 @@ import type { Amount } from '@/money';
 export const XPERM = {
   tasks: 'credit.followup',
   promise: 'credit.promise',
+  promiseView: 'credit.promise.view',
   receipts: 'customer.ledger.view',
 } as const;
 

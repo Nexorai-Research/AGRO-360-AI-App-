@@ -49,7 +49,8 @@ export default function ToolsScreen() {
   ];
   const shown = tabs.filter((x) => x.ok);
   const [tab, setTab] = useState<Tab>(shown[0]?.id ?? 'duplicates');
-  if (shown.length === 0) return <StateView state="denied" message={t('cus.denied')} />;
+  if (shown.length === 0 || !can(CRMPERM.toolsPage))
+    return <StateView state="denied" message={t('cus.denied')} />;
   return (
     <ScrollView contentContainerStyle={kit.page} keyboardShouldPersistTaps="handled">
       <Text style={kit.title}>{t('cus.tools.title')}</Text>

@@ -38,7 +38,7 @@ export default function FollowUpScreen() {
 
   const tabs: { value: Tab; label: string }[] = [
     ...(can(XPERM.tasks) ? [{ value: 'tasks' as Tab, label: t('followup.tabTasks') }] : []),
-    ...(can(XPERM.promise) ? [{ value: 'promises' as Tab, label: t('followup.tabPromises') }] : []),
+    ...(can(XPERM.promiseView) ? [{ value: 'promises' as Tab, label: t('followup.tabPromises') }] : []),
     ...(can(XPERM.receipts) ? [{ value: 'receipts' as Tab, label: t('followup.tabReceipts') }] : []),
   ];
   const [tab, setTab] = useState<Tab | ''>('');
@@ -72,7 +72,7 @@ export default function FollowUpScreen() {
   const promises = useQuery({
     queryKey: xkey(userId, 'promises'),
     queryFn: ({ signal }) => fetchPromises(client!, signal),
-    enabled: ready && shown === 'promises' && can(XPERM.promise),
+    enabled: ready && shown === 'promises' && can(XPERM.promiseView),
     retry: retryNetworkOnce,
   });
   const receipts = useQuery({

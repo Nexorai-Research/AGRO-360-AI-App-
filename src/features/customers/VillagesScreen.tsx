@@ -32,7 +32,7 @@ export default function VillagesScreen() {
   const { t } = useTranslation();
   const { can } = useCrm();
   const [tab, setTab] = useState<Tab>('villages');
-  if (!can(CRMPERM.view)) return <StateView state="denied" message={t('cus.denied')} />;
+  if (!can(CRMPERM.villagesPage)) return <StateView state="denied" message={t('cus.denied')} />;
   return (
     <ScrollView contentContainerStyle={kit.page} keyboardShouldPersistTaps="handled">
       <Text style={kit.title}>{t('cus.villages.title')}</Text>

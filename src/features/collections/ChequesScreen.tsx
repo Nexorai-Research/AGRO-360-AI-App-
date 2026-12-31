@@ -27,11 +27,11 @@ export default function ChequesScreen() {
   const list = useQuery({
     queryKey: skey(s.userId, 'cheques', status),
     queryFn: ({ signal }) => fetchCheques(s.client!, status, signal),
-    enabled: s.ready && s.can(SPERM.ledger),
+    enabled: s.ready && s.can(SPERM.chequeView),
     retry: retryNetworkOnce,
   });
 
-  if (!s.can(SPERM.ledger)) return <StateView state="denied" message={t('cheques.denied')} />;
+  if (!s.can(SPERM.chequeView)) return <StateView state="denied" message={t('cheques.denied')} />;
 
   function close() {
     setOpen(null);

@@ -183,7 +183,7 @@ describe('screens', () => {
     });
   });
   test('compliance settings: no change button without compliance.settings.manage', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['compliance.gst.view'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['compliance.settings.view'] };
     mockGet.mockResolvedValue(settings);
     await render(<ComplianceSettingsCard />, { wrapper });
     await screen.findByText('Compliance settings');
