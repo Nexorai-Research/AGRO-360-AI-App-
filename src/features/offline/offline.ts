@@ -218,11 +218,18 @@ export async function prepareOffline(
 // ---- saving a bill and sending it ----------------------------------------------------------------------------------------------------
 /**
  * What the phone can say about a bill it cannot price: quantity x price (typed, else the product's selling price), less the line and
- * bill discounts. Tax and round-off are the server's; null when a line has no price at all.
+ * bill discounts, plus freight and postage. A rate type's own price is not known offline. Tax and round-off are the server's; null when a line has no price at all.
  */
 export function estimateTotal(
-  lines: { qty: string; unitPrice: string; listPrice?: string | null; discountPct: string }[],
+  lines: {
+    qty: string;
+    unitPrice: string;
+    listPrice?: string | null;
+    discountPct: string;
+    discountAmount?: string;
+  }[],
   billDiscountPct: string,
+  charges: (string | undefined)[] = [],
 ): string | null {
   let sum = dec(0);
   for (const l of lines) {
@@ -233,11 +240,14 @@ export function estimateTotal(
       dec(l.qty || '0')
         .times(price)
         .times(dec(100).minus(pct))
-        .div(100),
+        .div(100)
+        .minus(!l.discountPct.trim() && l.discountAmount ? l.discountAmount : 0),
     );
   }
   const bill = billDiscountPct.trim() ? dec(billDiscountPct.trim()) : dec(0);
-  return sum.times(dec(100).minus(bill)).div(100).toFixed(2);
+  return charges
+    .reduce((t, c) => (c?.trim() ? t.plus(c.trim()) : t), sum.times(dec(100).minus(bill)).div(100))
+    .toFixed(2);
 }
 
 /** Writes the bill to the journal (first, before anything is shown as done). The bill body is the online one; the server adds the key. */

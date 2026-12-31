@@ -28,6 +28,7 @@ export const MODULES: AppModule[] = [
       { key: 'pos', href: '/pos', icon: '🧾' },
       { key: 'offlineBills', href: '/offline-bills', icon: '📴' },
       { key: 'invoices', href: '/invoices', icon: '📄' },
+      { key: 'billBooks', href: '/bill-books', icon: '📚' },
       { key: 'shifts', href: '/shifts', icon: '⏱️' },
       { key: 'products', href: '/products', icon: '🏷️' },
       { key: 'stock', href: '/stock', icon: '📦' },

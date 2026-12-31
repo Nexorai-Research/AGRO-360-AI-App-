@@ -52,6 +52,8 @@ export interface LineBody {
   qty: string;
   unitPrice?: string;
   discountPct?: string;
+  /** Only on a bill being edited: the discount the old bill gave the line. */
+  discountAmount?: string;
   crop?: string;
   targetPest?: string;
   dose?: string;
@@ -69,12 +71,22 @@ export interface InvoiceBody {
   customerId?: string;
   billDiscountPct?: string;
   wholesale?: boolean;
+  freightAmount?: string;
+  postageAmount?: string;
+  billBookId?: string;
+  salesmanId?: string;
+  rateType?: RateType;
+  reminderDate?: string;
   lines: LineBody[];
   tenders?: TenderBody[];
   reservationId?: string;
 }
 
+export type RateType = 'CASH' | 'CREDIT' | 'WHOLESALE';
+
 export interface PreviewTotals {
+  freight?: Amount;
+  postage?: Amount;
   gross: Amount;
   discount: Amount;
   taxable: Amount;
