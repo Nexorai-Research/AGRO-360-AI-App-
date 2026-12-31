@@ -1,3 +1,4 @@
+import { PaymentReminders } from '../collections/PaymentReminders';
 import { useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import {
@@ -189,6 +190,7 @@ export default function InvoicesScreen() {
   return (
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
       <Text style={s.title}>{t('invoices.title')}</Text>
+      <PaymentReminders />
       {msg ? (
         <Text style={s.ok} accessibilityRole="alert">
           {msg}

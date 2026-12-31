@@ -1,0 +1,242 @@
+{
+ "en": {
+  "nav": {
+   "challans": "Gate passes",
+   "outstanding": "Owed to us, we owe"
+  },
+  "featureDesc": {
+   "challans": "Delivery challans that go with the goods on the vehicle.",
+   "outstanding": "Village-wise outstanding and receivable against payable, to print."
+  },
+  "wp52": {
+   "walkIn": "Walk-in",
+   "challan": {
+    "title": "Gate passes",
+    "denied": "You do not have permission to see gate passes.",
+    "offline": "No network. Connect and try again.",
+    "new": "New gate pass",
+    "intro": "A gate pass goes with the goods on the vehicle. It lists the items, vehicle and driver, and has no prices.",
+    "noBills": "No finalized bill to make a gate pass for.",
+    "vehicle": "Vehicle number",
+    "driver": "Driver",
+    "transporter": "Transporter",
+    "note": "Note",
+    "make": "Make gate pass",
+    "made": "Gate pass made.",
+    "empty": "No gate passes yet.",
+    "print": "Print {{number}}",
+    "deliver": "Delivered: {{number}}",
+    "cancel": "Cancel {{number}}",
+    "return": "Goods came back: {{number}}",
+    "receivedBy": "Who received the goods",
+    "saveDelivered": "Mark delivered",
+    "delivered": "Marked delivered.",
+    "reason": "Reason",
+    "saveReturned": "Mark returned",
+    "returned": "Marked returned.",
+    "cancelAsk": "Only a gate pass that has not been delivered can be cancelled.",
+    "confirmCancel": "Yes, cancel it",
+    "cancelled": "Gate pass cancelled.",
+    "status": {
+     "DISPATCHED": "Dispatched",
+     "DELIVERED": "Delivered",
+     "RETURNED": "Returned",
+     "CANCELLED": "Cancelled"
+    }
+   },
+   "due": {
+    "title_one": "{{count}} payment to collect",
+    "title_other": "{{count}} payments to collect",
+    "today": "{{n}} due today",
+    "late": "{{n}} late",
+    "total": "{{amount}} in all",
+    "view": "View payments due",
+    "hide": "Hide for today",
+    "daysLate": "{{n}} days late",
+    "receive": "Receive payment: {{number}}",
+    "bill": "View bill {{number}}",
+    "call": "Call customer: {{number}}"
+   },
+   "owed": {
+    "title": "Owed to us, we owe",
+    "denied": "You do not have permission to see the ledger.",
+    "offline": "No network. Connect and try again.",
+    "day": "As on (YYYY-MM-DD)",
+    "asOnDay": "As on {{day}}",
+    "toReceive": "To receive from {{n}} customers",
+    "toPay": "To pay to {{n}} suppliers",
+    "net": "Net (receive less pay)",
+    "printVillage": "Print by village",
+    "printSides": "Print both sides",
+    "villageTitle": "Outstanding by village",
+    "noVillage": "No village",
+    "customer": "Customer",
+    "amount": "Outstanding",
+    "total": "Total",
+    "grand": "Grand total",
+    "nothing": "Nothing is owed.",
+    "payFailed": "The supplier side could not be loaded."
+   }
+  }
+ },
+ "hi": {
+  "nav": {
+   "challans": "गेट पास",
+   "outstanding": "लेना और देना"
+  },
+  "featureDesc": {
+   "challans": "गाड़ी में माल के साथ जाने वाले डिलीवरी चालान।",
+   "outstanding": "गाँव-वार बकाया और लेना बनाम देना, प्रिंट के लिए।"
+  },
+  "wp52": {
+   "walkIn": "वॉक-इन",
+   "challan": {
+    "title": "गेट पास",
+    "denied": "आपको गेट पास देखने की अनुमति नहीं है।",
+    "offline": "नेटवर्क नहीं है। जुड़कर फिर कोशिश करें।",
+    "new": "नया गेट पास",
+    "intro": "गेट पास गाड़ी में माल के साथ जाता है। इसमें सामान, गाड़ी और ड्राइवर होते हैं, दाम नहीं।",
+    "noBills": "गेट पास के लिए कोई पक्का बिल नहीं है।",
+    "vehicle": "गाड़ी नंबर",
+    "driver": "ड्राइवर",
+    "transporter": "ट्रांसपोर्टर",
+    "note": "नोट",
+    "make": "गेट पास बनाएँ",
+    "made": "गेट पास बन गया।",
+    "empty": "अभी कोई गेट पास नहीं।",
+    "print": "प्रिंट {{number}}",
+    "deliver": "पहुँच गया: {{number}}",
+    "cancel": "रद्द करें {{number}}",
+    "return": "माल वापस आया: {{number}}",
+    "receivedBy": "माल किसने लिया",
+    "saveDelivered": "डिलीवर हुआ दर्ज करें",
+    "delivered": "डिलीवर हुआ दर्ज हो गया।",
+    "reason": "कारण",
+    "saveReturned": "वापसी दर्ज करें",
+    "returned": "वापसी दर्ज हो गई।",
+    "cancelAsk": "सिर्फ़ वही गेट पास रद्द हो सकता है जो अभी डिलीवर नहीं हुआ।",
+    "confirmCancel": "हाँ, रद्द करें",
+    "cancelled": "गेट पास रद्द हो गया।",
+    "status": {
+     "DISPATCHED": "रवाना",
+     "DELIVERED": "पहुँचा",
+     "RETURNED": "वापस",
+     "CANCELLED": "रद्द"
+    }
+   },
+   "due": {
+    "title_one": "{{count}} भुगतान लेना है",
+    "title_other": "{{count}} भुगतान लेने हैं",
+    "today": "आज {{n}}",
+    "late": "{{n}} देर से",
+    "total": "कुल {{amount}}",
+    "view": "बकाया भुगतान देखें",
+    "hide": "आज के लिए छिपाएँ",
+    "daysLate": "{{n}} दिन देर",
+    "receive": "भुगतान लें: {{number}}",
+    "bill": "बिल देखें {{number}}",
+    "call": "ग्राहक को कॉल करें: {{number}}"
+   },
+   "owed": {
+    "title": "लेना और देना",
+    "denied": "आपको खाता देखने की अनुमति नहीं है।",
+    "offline": "नेटवर्क नहीं है। जुड़कर फिर कोशिश करें।",
+    "day": "तारीख तक (YYYY-MM-DD)",
+    "asOnDay": "{{day}} तक",
+    "toReceive": "{{n}} ग्राहकों से लेना",
+    "toPay": "{{n}} सप्लायरों को देना",
+    "net": "शुद्ध (लेना घटा देना)",
+    "printVillage": "गाँव-वार प्रिंट",
+    "printSides": "दोनों पक्ष प्रिंट करें",
+    "villageTitle": "गाँव-वार बकाया",
+    "noVillage": "गाँव नहीं",
+    "customer": "ग्राहक",
+    "amount": "बकाया",
+    "total": "कुल",
+    "grand": "महायोग",
+    "nothing": "कुछ बकाया नहीं।",
+    "payFailed": "सप्लायर का हिसाब लोड नहीं हुआ।"
+   }
+  }
+ },
+ "mr": {
+  "nav": {
+   "challans": "गेट पास",
+   "outstanding": "येणे आणि देणे"
+  },
+  "featureDesc": {
+   "challans": "गाडीतील मालासोबत जाणारी डिलिव्हरी चलने.",
+   "outstanding": "गावनिहाय बाकी आणि येणे विरुद्ध देणे, प्रिंटसाठी."
+  },
+  "wp52": {
+   "walkIn": "वॉक-इन",
+   "challan": {
+    "title": "गेट पास",
+    "denied": "तुम्हाला गेट पास पाहण्याची परवानगी नाही.",
+    "offline": "नेटवर्क नाही. जोडून पुन्हा प्रयत्न करा.",
+    "new": "नवीन गेट पास",
+    "intro": "गेट पास गाडीतील मालासोबत जातो. त्यात वस्तू, गाडी आणि चालक असतात, किंमती नसतात.",
+    "noBills": "गेट पाससाठी कोणतेही पक्के बिल नाही.",
+    "vehicle": "गाडी क्रमांक",
+    "driver": "चालक",
+    "transporter": "वाहतूकदार",
+    "note": "टीप",
+    "make": "गेट पास बनवा",
+    "made": "गेट पास तयार झाला.",
+    "empty": "अजून गेट पास नाहीत.",
+    "print": "प्रिंट {{number}}",
+    "deliver": "पोहोचले: {{number}}",
+    "cancel": "रद्द करा {{number}}",
+    "return": "माल परत आला: {{number}}",
+    "receivedBy": "माल कोणी घेतला",
+    "saveDelivered": "डिलिव्हरी नोंदवा",
+    "delivered": "डिलिव्हरी नोंदवली.",
+    "reason": "कारण",
+    "saveReturned": "परतावा नोंदवा",
+    "returned": "परतावा नोंदवला.",
+    "cancelAsk": "अजून न पोहोचलेलाच गेट पास रद्द करता येतो.",
+    "confirmCancel": "होय, रद्द करा",
+    "cancelled": "गेट पास रद्द झाला.",
+    "status": {
+     "DISPATCHED": "रवाना",
+     "DELIVERED": "पोहोचले",
+     "RETURNED": "परत",
+     "CANCELLED": "रद्द"
+    }
+   },
+   "due": {
+    "title_one": "{{count}} येणे बाकी",
+    "title_other": "{{count}} येणी बाकी",
+    "today": "आज {{n}}",
+    "late": "{{n}} उशिरा",
+    "total": "एकूण {{amount}}",
+    "view": "बाकी येणी पहा",
+    "hide": "आजसाठी लपवा",
+    "daysLate": "{{n}} दिवस उशीर",
+    "receive": "पैसे घ्या: {{number}}",
+    "bill": "बिल पहा {{number}}",
+    "call": "ग्राहकाला कॉल करा: {{number}}"
+   },
+   "owed": {
+    "title": "येणे आणि देणे",
+    "denied": "तुम्हाला खाते पाहण्याची परवानगी नाही.",
+    "offline": "नेटवर्क नाही. जोडून पुन्हा प्रयत्न करा.",
+    "day": "तारखेपर्यंत (YYYY-MM-DD)",
+    "asOnDay": "{{day}} पर्यंत",
+    "toReceive": "{{n}} ग्राहकांकडून येणे",
+    "toPay": "{{n}} पुरवठादारांना देणे",
+    "net": "निव्वळ (येणे वजा देणे)",
+    "printVillage": "गावनिहाय प्रिंट",
+    "printSides": "दोन्ही बाजू प्रिंट करा",
+    "villageTitle": "गावनिहाय बाकी",
+    "noVillage": "गाव नाही",
+    "customer": "ग्राहक",
+    "amount": "बाकी",
+    "total": "एकूण",
+    "grand": "महाएकूण",
+    "nothing": "काहीही बाकी नाही.",
+    "payFailed": "पुरवठादार हिशोब लोड झाला नाही."
+   }
+  }
+ }
+}

@@ -1,3 +1,4 @@
+import { PaymentReminders } from './PaymentReminders';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, Share, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -62,6 +63,7 @@ export default function ReceiptsScreen() {
       refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} />}
     >
       <Text style={k.title}>{t('receipts.title')}</Text>
+      <PaymentReminders />
       {s.msg ? <Notice tone="ok" text={s.msg} /> : null}
       {s.failure ? <Notice tone="error" text={s.failure} /> : null}
 
