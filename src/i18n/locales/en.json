@@ -7619,5 +7619,40 @@
     "openBill": "Open bill {{number}}",
     "openBatch": "Open the expiry list for {{name}}",
     "openList": "Open {{name}}"
+  },
+  "wp41": {
+    "memo": "Pesticide sale memo",
+    "einvoice": "E-invoice file",
+    "eway": "E-way bill file",
+    "refs": "Portal numbers",
+    "download": "Make the file",
+    "saveRefs": "Save the numbers",
+    "refsSaved": "Portal numbers saved.",
+    "distanceKm": "Distance (km)",
+    "vehicleNo": "Vehicle number",
+    "transporterId": "Transporter GSTIN",
+    "transporterName": "Transporter name",
+    "irn": "IRN (64 characters)",
+    "ackNo": "Acknowledgement number",
+    "ackDate": "Acknowledgement date (YYYY-MM-DD)",
+    "ewbNo": "E-way bill number (12 digits)",
+    "ewbDate": "E-way bill date (YYYY-MM-DD)",
+    "ewbValidUpto": "E-way bill valid up to (YYYY-MM-DD)",
+    "bad": {
+      "distanceKm": "Write the distance from 1 to 4000 km.",
+      "irn": "Write the 64-character IRN from the portal.",
+      "ackNo": "Write the acknowledgement number (digits).",
+      "ackDate": "Write the date like 2027-01-31.",
+      "ewbNo": "Write the 12-digit e-way bill number.",
+      "ewbDate": "Write the date like 2027-01-31.",
+      "ewbValidUpto": "Write the date like 2027-01-31."
+    },
+    "more": "GST files and memo",
+    "sms": "SMS balance",
+    "smsAsk": "Send this customer a text with the balance due, {{amount}}?",
+    "smsSend": "Send",
+    "smsCancel": "Cancel",
+    "smsQueued": "Balance message queued.",
+    "smsBlocked": "Not sent: {{reason}}"
   }
 }

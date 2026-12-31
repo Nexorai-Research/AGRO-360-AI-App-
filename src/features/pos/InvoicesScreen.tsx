@@ -21,6 +21,7 @@ import { Button } from '@/ui/Button';
 import { colors, radius, lineStrong, surface } from '@/ui/theme';
 import { StateView } from '../stock/StateView';
 import { printInvoice, shareInvoicePdf } from './print';
+import { InvoiceDocs } from './InvoiceDocs';
 import { todayIST } from '../collections/receipt';
 import { fetchPayModes } from './api';
 import { ListFilters } from '../lists/ListFilters';
@@ -62,6 +63,7 @@ export default function InvoicesScreen() {
     paidBy: ['CASH', 'DIGITAL', 'CREDIT'].includes(String(params.paidBy)) ? String(params.paidBy) : '',
     q: typeof params.q === 'string' ? params.q : '',
   }));
+  const [docsId, setDocsId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [mode, setMode] = useState<'return' | 'cancel' | null>(null);
   const [detail, setDetail] = useState<InvoiceDetail | null>(null);
@@ -240,6 +242,13 @@ export default function InvoicesScreen() {
               <Button kind="ghost" label={t('invoices.cancel')} onPress={() => void open(i, 'cancel')} />
             ) : null}
           </View>
+          {can(PERM2.print) && i.status === 'FINALIZED' ? (
+            docsId === i.id ? (
+              <InvoiceDocs id={i.id} number={i.number} />
+            ) : (
+              <Button kind="ghost" label={t('wp41.more')} onPress={() => setDocsId(i.id)} />
+            )
+          ) : null}
 
           {openId === i.id && mode === 'cancel' ? (
             <View style={s.panel}>

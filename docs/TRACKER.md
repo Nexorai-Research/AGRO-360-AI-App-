@@ -1413,3 +1413,15 @@ Mocked API, not run against the real backend or a phone. Copied from the web's m
 | 40.5 Customer menu pages: complaints, villages, customer tools, engagement ask for their page code | DONE (mocked client) | `__tests__/cus-tools.test.tsx`, `__tests__/cus-engagement.test.tsx`, `__tests__/cus-villages.test.tsx`, `__tests__/complaints-followup.test.tsx` |
 | Not built: the land fields of a new customer keep `customer.farm` (the web split it per field); platform observability codes are not changed (the screen is shown by role) | Limit | - |
 | 40.6 Found while testing (1 January 2027): the accounting export filled "From" with 1 April of the calendar year, a future date from January to March. It now uses the start of the running financial year | DONE (mocked client) | `__tests__/fx-finance.test.tsx` |
+
+## Web parity, phase 41: a bill's GST files, pesticide memo and SMS balance
+
+Mocked API, not run against the real backend or a phone. Copied from the web's `sales.js`, `customers.js`, `sales.controller.ts` and `gst-documents.ts`.
+
+| Feature | State | Test |
+|---|---|---|
+| 41.1 Pesticide sale memo of a finalized bill, printed or saved as PDF | DONE (mocked client) | `__tests__/wp41.test.tsx` |
+| 41.2 E-invoice JSON and e-way bill JSON (distance 1 to 4000 km checked), shared as files | DONE (mocked client) | `__tests__/wp41.test.tsx` |
+| 41.3 Portal numbers (IRN, acknowledgement, e-way bill) read and saved, each pair checked together | DONE (mocked client) | `__tests__/wp41.test.tsx` |
+| 41.4 "SMS balance" on the customer's credit panel, asks first, shows why a message was not sent | DONE (mocked client) | `__tests__/wp41-sms.test.tsx` |
+| Not built: gate pass print of a delivery challan (the app has no delivery challan screen at all) | Not built | - |

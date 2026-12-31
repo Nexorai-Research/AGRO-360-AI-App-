@@ -1,0 +1,113 @@
+{
+ "en": {
+  "wp41": {
+   "memo": "Pesticide sale memo",
+   "einvoice": "E-invoice file",
+   "eway": "E-way bill file",
+   "refs": "Portal numbers",
+   "download": "Make the file",
+   "saveRefs": "Save the numbers",
+   "refsSaved": "Portal numbers saved.",
+   "distanceKm": "Distance (km)",
+   "vehicleNo": "Vehicle number",
+   "transporterId": "Transporter GSTIN",
+   "transporterName": "Transporter name",
+   "irn": "IRN (64 characters)",
+   "ackNo": "Acknowledgement number",
+   "ackDate": "Acknowledgement date (YYYY-MM-DD)",
+   "ewbNo": "E-way bill number (12 digits)",
+   "ewbDate": "E-way bill date (YYYY-MM-DD)",
+   "ewbValidUpto": "E-way bill valid up to (YYYY-MM-DD)",
+   "bad": {
+    "distanceKm": "Write the distance from 1 to 4000 km.",
+    "irn": "Write the 64-character IRN from the portal.",
+    "ackNo": "Write the acknowledgement number (digits).",
+    "ackDate": "Write the date like 2027-01-31.",
+    "ewbNo": "Write the 12-digit e-way bill number.",
+    "ewbDate": "Write the date like 2027-01-31.",
+    "ewbValidUpto": "Write the date like 2027-01-31."
+   },
+   "more": "GST files and memo",
+   "sms": "SMS balance",
+   "smsAsk": "Send this customer a text with the balance due, {{amount}}?",
+   "smsSend": "Send",
+   "smsCancel": "Cancel",
+   "smsQueued": "Balance message queued.",
+   "smsBlocked": "Not sent: {{reason}}"
+  }
+ },
+ "hi": {
+  "wp41": {
+   "memo": "कीटनाशक बिक्री मेमो",
+   "einvoice": "ई-इनवॉइस फ़ाइल",
+   "eway": "ई-वे बिल फ़ाइल",
+   "refs": "पोर्टल नंबर",
+   "download": "फ़ाइल बनाएँ",
+   "saveRefs": "नंबर सहेजें",
+   "refsSaved": "पोर्टल नंबर सहेज लिए गए।",
+   "distanceKm": "दूरी (किमी)",
+   "vehicleNo": "वाहन नंबर",
+   "transporterId": "ट्रांसपोर्टर GSTIN",
+   "transporterName": "ट्रांसपोर्टर का नाम",
+   "irn": "IRN (64 अक्षर)",
+   "ackNo": "पावती नंबर",
+   "ackDate": "पावती तारीख (YYYY-MM-DD)",
+   "ewbNo": "ई-वे बिल नंबर (12 अंक)",
+   "ewbDate": "ई-वे बिल तारीख (YYYY-MM-DD)",
+   "ewbValidUpto": "ई-वे बिल कब तक मान्य (YYYY-MM-DD)",
+   "bad": {
+    "distanceKm": "1 से 4000 किमी तक दूरी लिखें।",
+    "irn": "पोर्टल से मिला 64 अक्षर का IRN लिखें।",
+    "ackNo": "पावती नंबर (अंक) लिखें।",
+    "ackDate": "तारीख 2027-01-31 जैसी लिखें।",
+    "ewbNo": "12 अंक का ई-वे बिल नंबर लिखें।",
+    "ewbDate": "तारीख 2027-01-31 जैसी लिखें।",
+    "ewbValidUpto": "तारीख 2027-01-31 जैसी लिखें।"
+   },
+   "more": "GST फ़ाइलें और मेमो",
+   "sms": "बकाया SMS भेजें",
+   "smsAsk": "इस ग्राहक को बकाया {{amount}} का संदेश भेजें?",
+   "smsSend": "भेजें",
+   "smsCancel": "रद्द करें",
+   "smsQueued": "बकाया संदेश कतार में है।",
+   "smsBlocked": "नहीं भेजा गया: {{reason}}"
+  }
+ },
+ "mr": {
+  "wp41": {
+   "memo": "कीटकनाशक विक्री मेमो",
+   "einvoice": "ई-इनव्हॉइस फाइल",
+   "eway": "ई-वे बिल फाइल",
+   "refs": "पोर्टल क्रमांक",
+   "download": "फाइल तयार करा",
+   "saveRefs": "क्रमांक जतन करा",
+   "refsSaved": "पोर्टल क्रमांक जतन केले.",
+   "distanceKm": "अंतर (किमी)",
+   "vehicleNo": "वाहन क्रमांक",
+   "transporterId": "वाहतूकदार GSTIN",
+   "transporterName": "वाहतूकदाराचे नाव",
+   "irn": "IRN (64 अक्षरे)",
+   "ackNo": "पोचपावती क्रमांक",
+   "ackDate": "पोचपावती तारीख (YYYY-MM-DD)",
+   "ewbNo": "ई-वे बिल क्रमांक (12 अंक)",
+   "ewbDate": "ई-वे बिल तारीख (YYYY-MM-DD)",
+   "ewbValidUpto": "ई-वे बिल कधीपर्यंत वैध (YYYY-MM-DD)",
+   "bad": {
+    "distanceKm": "1 ते 4000 किमी अंतर लिहा.",
+    "irn": "पोर्टलने दिलेला 64 अक्षरी IRN लिहा.",
+    "ackNo": "पोचपावती क्रमांक (अंक) लिहा.",
+    "ackDate": "तारीख 2027-01-31 अशी लिहा.",
+    "ewbNo": "12 अंकी ई-वे बिल क्रमांक लिहा.",
+    "ewbDate": "तारीख 2027-01-31 अशी लिहा.",
+    "ewbValidUpto": "तारीख 2027-01-31 अशी लिहा."
+   },
+   "more": "GST फाइल्स आणि मेमो",
+   "sms": "थकबाकी SMS पाठवा",
+   "smsAsk": "या ग्राहकाला थकबाकी {{amount}} चा संदेश पाठवायचा?",
+   "smsSend": "पाठवा",
+   "smsCancel": "रद्द करा",
+   "smsQueued": "थकबाकी संदेश रांगेत आहे.",
+   "smsBlocked": "पाठवला नाही: {{reason}}"
+  }
+ }
+}
