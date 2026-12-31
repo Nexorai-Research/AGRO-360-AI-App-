@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { ApiError } from '@/api/errors';
 import { formatINR } from '@/money';
 import { ReadBox } from '@/ui/ReadBox';
@@ -261,6 +262,26 @@ function NewExpense({
   );
   const [dup, setDup] = useState(false);
   const [shown, setShown] = useState(false);
+  // the web configures only the New expense form
+  const fc = useFieldRules(existing ? null : 'expenses.create');
+  const missing = fc.missing(
+    {
+      taxAmount: d.tax,
+      inputTaxEligible: d.eligible,
+      documentNo: d.docNo,
+      attachmentRef: d.ref,
+      ...(branches.data && branches.data.items.length > 1 ? { branchId: d.branchId } : {}),
+      notes: d.notes,
+    },
+    {
+      taxAmount: t('fin.expenses.tax'),
+      inputTaxEligible: t('fin.expenses.eligible'),
+      documentNo: t('fin.expenses.docNo'),
+      attachmentRef: t('fin.expenses.ref'),
+      branchId: t('fin.branch'),
+      notes: t('fin.expenses.notes'),
+    },
+  );
   const set = (p: Partial<ExpenseDraft>) => {
     setD((x) => ({ ...x, ...p }));
     setDup(false);
@@ -269,8 +290,8 @@ function NewExpense({
   const created = useRef('');
   const save = (confirm: boolean) => {
     setShown(true);
-    if (err) return;
-    const body = buildExpense(d, confirm);
+    if (err || missing.length > 0) return;
+    const body = fc.strip(buildExpense(d, confirm));
     void w.go(
       existing
         ? `edit|${existing.id}|${existing.version}|${JSON.stringify(body)}`
@@ -315,25 +336,33 @@ function NewExpense({
           onChange={(v) => set({ amount: v })}
           keyboard="decimal-pad"
         />
-        <Field
-          label={t('fin.expenses.tax')}
-          value={d.tax}
-          onChange={(v) => set({ tax: v })}
-          keyboard="decimal-pad"
-        />
-        <Check label={t('fin.expenses.eligible')} value={d.eligible} onChange={(v) => set({ eligible: v })} />
-        <Field label={t('fin.expenses.docNo')} value={d.docNo} onChange={(v) => set({ docNo: v })} />
-        <Field label={t('fin.expenses.ref')} value={d.ref} onChange={(v) => set({ ref: v })} />
-        {branches.data && branches.data.items.length > 1 ? (
-          <Picker
-            label={t('fin.branch')}
-            blank={t('fin.wholeFranchise')}
-            options={branches.data.items.map((b) => ({ id: b.id, label: b.name }))}
-            value={d.branchId}
-            onChange={(v) => set({ branchId: v })}
-          />
-        ) : null}
-        <Field label={t('fin.expenses.notes')} value={d.notes} onChange={(v) => set({ notes: v })} />
+        {fc.wrap('taxAmount', t('fin.expenses.tax'), (label) => (
+          <Field label={label} value={d.tax} onChange={(v) => set({ tax: v })} keyboard="decimal-pad" />
+        ))}
+        {fc.wrap('inputTaxEligible', t('fin.expenses.eligible'), (label) => (
+          <Check label={label} value={d.eligible} onChange={(v) => set({ eligible: v })} />
+        ))}
+        {fc.wrap('documentNo', t('fin.expenses.docNo'), (label) => (
+          <Field label={label} value={d.docNo} onChange={(v) => set({ docNo: v })} />
+        ))}
+        {fc.wrap('attachmentRef', t('fin.expenses.ref'), (label) => (
+          <Field label={label} value={d.ref} onChange={(v) => set({ ref: v })} />
+        ))}
+        {branches.data && branches.data.items.length > 1
+          ? fc.wrap('branchId', t('fin.branch'), (label) => (
+              <Picker
+                label={label}
+                blank={t('fin.wholeFranchise')}
+                options={branches.data.items.map((b) => ({ id: b.id, label: b.name }))}
+                value={d.branchId}
+                onChange={(v) => set({ branchId: v })}
+              />
+            ))
+          : null}
+        {fc.wrap('notes', t('fin.expenses.notes'), (label) => (
+          <Field label={label} value={d.notes} onChange={(v) => set({ notes: v })} />
+        ))}
+        <Missing names={missing} />
         {shown && err ? <Notice tone="error" text={t(`fin.expenses.err_${err}`)} /> : null}
         <Result w={w} />
         {dup ? <Notice tone="warn" text={t('fin.expenses.duplicate')} /> : null}

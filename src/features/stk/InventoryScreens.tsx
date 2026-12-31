@@ -32,6 +32,7 @@ import {
   type PickedProduct,
 } from './kit';
 import { checkRule, parseOpeningCsv } from './logic';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { ListFilters } from '../lists/ListFilters';
 import { emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
 
@@ -147,7 +148,10 @@ function OpeningForm() {
   const [qty, setQty] = useState('');
   const [cost, setCost] = useState('');
   const [reason, setReason] = useState('');
+  const fc = useFieldRules('opening_stock.create');
+  const missing = fc.missing({ reason }, { reason: t('stkOpening.reason') });
   const ok =
+    missing.length === 0 &&
     !!wh &&
     validDay(asOn) &&
     !!product &&
@@ -192,7 +196,10 @@ function OpeningForm() {
         keyboard="decimal-pad"
         error={cost && !validDec(cost, 4, true) ? t('stk.badAmount') : null}
       />
-      <Field label={t('stkOpening.reason')} value={reason} onChange={setReason} />
+      {fc.wrap('reason', t('stkOpening.reason'), (label) => (
+        <Field label={label} value={reason} onChange={setReason} />
+      ))}
+      <Missing names={missing} />
       <Msgs w={w} />
       <Btn
         label={t('stkOpening.post')}
@@ -200,7 +207,7 @@ function OpeningForm() {
         onPress={() =>
           void w.post(
             '/inventory/opening',
-            {
+            fc.strip({
               warehouseId: wh,
               asOnDate: asOn.trim(),
               lines: [
@@ -213,7 +220,7 @@ function OpeningForm() {
                 },
               ],
               ...(blank(reason) ? { reason: reason.trim() } : {}),
-            },
+            }),
             t('stkOpening.posted'),
           )
         }

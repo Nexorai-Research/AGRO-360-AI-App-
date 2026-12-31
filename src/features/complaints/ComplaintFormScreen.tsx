@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/ui/Button';
 import { searchCustomers } from '../customers/api';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { StateView } from '../stock/StateView';
 import { Chips, Field, Notice, k, useActionKey, useErrorText } from '../purchase/ui';
 import { CATEGORIES, PERM, SEVERITIES, createComplaint, key } from './api';
@@ -39,6 +40,9 @@ export default function ComplaintFormScreen() {
     enabled: client !== null && can(PERM.create) && term.trim().length >= 2,
   });
 
+  const fc = useFieldRules('complaints.create');
+  const missing = fc.missing({ batchNo: d.batchNo }, { batchNo: t('complaints.batch') });
+
   if (!can(PERM.create)) return <StateView state="denied" message={t('complaints.deniedCreate')} />;
 
   const errors = complaintErrors(d);
@@ -46,11 +50,11 @@ export default function ComplaintFormScreen() {
 
   async function save() {
     setTried(true);
-    if (errors.length > 0 || busy) return;
+    if (errors.length > 0 || missing.length > 0 || busy) return;
     setBusy(true);
     setFailure(null);
     try {
-      const body = buildComplaintBody(d);
+      const body = fc.strip(buildComplaintBody(d));
       const r = await createComplaint(client!, body, actionKey.keyFor(JSON.stringify(body)));
       actionKey.reset();
       router.replace({ pathname: '/complaints/[id]', params: { id: r.id } });
@@ -102,14 +106,17 @@ export default function ComplaintFormScreen() {
         multiline
         error={has('description') ? t('complaints.v.description') : null}
       />
-      <Field
-        label={t('complaints.batch')}
-        value={d.batchNo}
-        onChange={(v) => setD({ ...d, batchNo: v })}
-        autoCapitalize="characters"
-        error={has('batch') ? t('complaints.v.batch') : null}
-      />
+      {fc.wrap('batchNo', t('complaints.batch'), (label) => (
+        <Field
+          label={label}
+          value={d.batchNo}
+          onChange={(v) => setD({ ...d, batchNo: v })}
+          autoCapitalize="characters"
+          error={has('batch') ? t('complaints.v.batch') : null}
+        />
+      ))}
 
+      <Missing names={missing} />
       {failure ? <Notice tone="error" text={failure} /> : null}
       <Button label={t('complaints.save')} disabled={busy} onPress={() => void save()} />
     </ScrollView>

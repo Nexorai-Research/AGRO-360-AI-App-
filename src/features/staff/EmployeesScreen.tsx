@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/ui/Button';
 import { ConfirmBox } from '@/ui/ConfirmBox';
@@ -324,6 +325,32 @@ function EmployeeForm({
   const dateBad = !isDate(f.joinDate);
   const valid = !nameBad && f.branchId !== '' && !dateBad;
   const showBank = can(P.salaryView);
+  const fc = useFieldRules(existing ? 'employees.edit' : 'employees.create');
+  const missing = fc.missing(
+    {
+      designation: f.designation,
+      department: f.department,
+      employmentType: f.employmentType,
+      mobile: f.mobile,
+      emergencyName: f.emergencyName,
+      emergencyMobile: f.emergencyMobile,
+      ...(showBank ? { bankName: f.bankName, bankIfsc: f.bankIfsc, bankHolder: f.bankHolder } : {}),
+      // a saved account number is never sent back to the app, so it is only asked for on a new employee
+      ...(showBank && !existing ? { bankAccountNumber: f.bankAccountNumber } : {}),
+    },
+    {
+      designation: t('stf.emp.designation'),
+      department: t('stf.emp.department'),
+      employmentType: t('stf.emp.type'),
+      mobile: t('stf.emp.mobile'),
+      emergencyName: t('stf.emp.emergencyName'),
+      emergencyMobile: t('stf.emp.emergencyMobile'),
+      bankName: t('stf.emp.bankName'),
+      bankIfsc: t('stf.emp.ifsc'),
+      bankHolder: t('stf.emp.holder'),
+      bankAccountNumber: t('stf.emp.account'),
+    },
+  );
 
   const submit = () => {
     const body: EmployeeBody = {
@@ -344,8 +371,15 @@ function EmployeeForm({
       ...(showBank && f.bankAccountNumber.trim() ? { bankAccountNumber: f.bankAccountNumber.trim() } : {}),
     };
     return existing
-      ? w.send('PATCH', `/hr/employees/${existing.id}`, body, t('stf.saved'), onDone, existing.version)
-      : w.send('POST', '/hr/employees', body, t('stf.emp.added'), onDone);
+      ? w.send(
+          'PATCH',
+          `/hr/employees/${existing.id}`,
+          fc.strip(body),
+          t('stf.saved'),
+          onDone,
+          existing.version,
+        )
+      : w.send('POST', '/hr/employees', fc.strip(body), t('stf.emp.added'), onDone);
   };
 
   return (
@@ -365,8 +399,12 @@ function EmployeeForm({
         value={f.branchId}
         onChange={set('branchId')}
       />
-      <Field label={t('stf.emp.designation')} value={f.designation} onChange={set('designation')} />
-      <Field label={t('stf.emp.department')} value={f.department} onChange={set('department')} />
+      {fc.wrap('designation', t('stf.emp.designation'), (label) => (
+        <Field label={label} value={f.designation} onChange={set('designation')} />
+      ))}
+      {fc.wrap('department', t('stf.emp.department'), (label) => (
+        <Field label={label} value={f.department} onChange={set('department')} />
+      ))}
       <Field
         label={t('stf.emp.joined')}
         value={f.joinDate}
@@ -374,41 +412,59 @@ function EmployeeForm({
         placeholder="YYYY-MM-DD"
         error={dateBad ? t('stf.badDate') : null}
       />
-      <Chips
-        label={t('stf.emp.type')}
-        options={EMPLOYMENT.map((x) => ({ id: x, label: t(`stf.emp.type_${x}`) }))}
-        value={f.employmentType as (typeof EMPLOYMENT)[number]}
-        onChange={set('employmentType')}
-      />
-      <Field label={t('stf.emp.mobile')} value={f.mobile} onChange={set('mobile')} keyboard="phone-pad" />
+      {fc.wrap('employmentType', t('stf.emp.type'), (label) => (
+        <Chips
+          label={label}
+          options={EMPLOYMENT.map((x) => ({ id: x, label: t(`stf.emp.type_${x}`) }))}
+          value={f.employmentType as (typeof EMPLOYMENT)[number]}
+          onChange={set('employmentType')}
+        />
+      ))}
+      {fc.wrap('mobile', t('stf.emp.mobile'), (label) => (
+        <Field label={label} value={f.mobile} onChange={set('mobile')} keyboard="phone-pad" />
+      ))}
       <Field label={t('stf.emp.email')} value={f.email} onChange={set('email')} keyboard="email-address" />
       <Field label={t('stf.emp.address')} value={f.address} onChange={set('address')} />
-      <Field label={t('stf.emp.emergencyName')} value={f.emergencyName} onChange={set('emergencyName')} />
-      <Field
-        label={t('stf.emp.emergencyMobile')}
-        value={f.emergencyMobile}
-        onChange={set('emergencyMobile')}
-        keyboard="phone-pad"
-      />
+      {fc.wrap('emergencyName', t('stf.emp.emergencyName'), (label) => (
+        <Field label={label} value={f.emergencyName} onChange={set('emergencyName')} />
+      ))}
+      {fc.wrap('emergencyMobile', t('stf.emp.emergencyMobile'), (label) => (
+        <Field label={label} value={f.emergencyMobile} onChange={set('emergencyMobile')} keyboard="phone-pad" />
+      ))}
       {showBank ? (
         <>
           <Text style={kit.name}>{t('stf.emp.bank')}</Text>
-          <Field label={t('stf.emp.bankName')} value={f.bankName} onChange={set('bankName')} />
-          <Field label={t('stf.emp.ifsc')} value={f.bankIfsc} onChange={set('bankIfsc')} />
-          <Field label={t('stf.emp.holder')} value={f.bankHolder} onChange={set('bankHolder')} />
-          <Field
-            label={
-              existing?.bank?.accountMasked
-                ? t('stf.emp.accountKeep', { masked: existing.bank.accountMasked })
-                : t('stf.emp.account')
-            }
-            value={f.bankAccountNumber}
-            onChange={set('bankAccountNumber')}
-            keyboard="number-pad"
-          />
+          {fc.wrap('bankName', t('stf.emp.bankName'), (label) => (
+            <Field label={label} value={f.bankName} onChange={set('bankName')} />
+          ))}
+          {fc.wrap('bankIfsc', t('stf.emp.ifsc'), (label) => (
+            <Field label={label} value={f.bankIfsc} onChange={set('bankIfsc')} />
+          ))}
+          {fc.wrap('bankHolder', t('stf.emp.holder'), (label) => (
+            <Field label={label} value={f.bankHolder} onChange={set('bankHolder')} />
+          ))}
+          {fc.wrap(
+            'bankAccountNumber',
+            existing?.bank?.accountMasked
+              ? t('stf.emp.accountKeep', { masked: existing.bank.accountMasked })
+              : t('stf.emp.account'),
+            (label) => (
+              <Field
+                label={label}
+                value={f.bankAccountNumber}
+                onChange={set('bankAccountNumber')}
+                keyboard="number-pad"
+              />
+            ),
+          )}
         </>
       ) : null}
-      <Button label={t('stf.save')} disabled={w.busy || !valid} onPress={() => void submit()} />
+      <Missing names={missing} />
+      <Button
+        label={t('stf.save')}
+        disabled={w.busy || !valid || missing.length > 0}
+        onPress={() => void submit()}
+      />
       <Button kind="ghost" label={t('stf.cancel')} onPress={onCancel} />
     </Card>
   );
