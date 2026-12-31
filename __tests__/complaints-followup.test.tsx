@@ -374,6 +374,8 @@ describe('collection follow-up', () => {
     await fireEvent.press(screen.getByLabelText('Promises'));
     expect(await screen.findByText('Ramesh Patil · ₹2,000.00')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Cancel promise Ramesh Patil'));
+    await fireEvent.changeText(screen.getByLabelText('Why is it cancelled?'), 'paid in cash');
+    await fireEvent.press(screen.getByLabelText('Confirm cancel'));
     expect(await screen.findByText('Promise cancelled.')).toBeTruthy();
     expect(mockPost.mock.calls[0]![0]).toBe('/credit/promises/p-1/cancel');
     await fireEvent.press(screen.getByLabelText('Receipts'));

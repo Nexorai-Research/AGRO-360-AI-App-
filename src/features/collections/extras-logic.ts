@@ -60,3 +60,47 @@ export const buildPromise = (f: { amount: string; date: string; note: string }):
   promiseDate: f.date.trim(),
   ...(f.note.trim() ? { note: f.note.trim() } : {}),
 });
+
+/** Same as the web app (customers-lib.js): months added to a date, held to the last day of a shorter month. */
+export function addMonths(date: string, months: number): string {
+  const [y = 0, m = 1, d = 1] = date.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+/**
+ * 2 to 12 whole-rupee instalments, `every` months apart from `first`; the last takes what is left over.
+ * Null when the amount, count, gap or first date cannot make a schedule.
+ */
+export function splitInstallments(
+  amount: string,
+  count: string,
+  first: string,
+  every: string,
+  today?: string,
+) {
+  const a = amount.trim();
+  const n = count.trim();
+  const e = every.trim();
+  const f = first.trim();
+  if (!/^\d+$/.test(a) || !validAmount(a) || !validFutureDate(f, today)) return null;
+  if (!/^\d{1,2}$/.test(n) || Number(n) < 2 || Number(n) > 12) return null;
+  if (!/^\d{1,2}$/.test(e) || Number(e) < 1 || Number(e) > 12) return null;
+  const base = dec(a).div(n).floor();
+  if (base.lt(1)) return null;
+  return Array.from({ length: Number(n) }, (_, i) => ({
+    amount: (i === Number(n) - 1 ? dec(a).minus(base.times(Number(n) - 1)) : base).toFixed(0),
+    promiseDate: addMonths(f, i * Number(e)),
+  }));
+}
+
+/** The dates of the promise report: each blank or a real date, and "to" not before "from". */
+export function rangeError(from: string, to: string): 'date' | 'order' | null {
+  const ok = (v: string) => {
+    if (v === '') return true;
+    const d = new Date(`${v}T00:00:00Z`);
+    return DATE_RE.test(v) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  };
+  if (!ok(from.trim()) || !ok(to.trim())) return 'date';
+  return from.trim() && to.trim() && from.trim() > to.trim() ? 'order' : null;
+}
