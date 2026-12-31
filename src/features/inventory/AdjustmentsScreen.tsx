@@ -7,6 +7,7 @@ import { ApiError, errorMessage, type ErrorMessage } from '@/api/errors';
 import { formatINR } from '@/money';
 import { Button } from '@/ui/Button';
 import { Card, Chips, Field, Notice, kit, useActionKey } from '@/ui/kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { StateView } from '../stock/StateView';
 import {
   ADJUST_REASONS,
@@ -72,11 +73,13 @@ export default function AdjustmentsScreen() {
     enabled: ready && form,
   });
 
+  const fc = useFieldRules('stock_adjustments.create');
+  const missing = fc.missing({ remarks }, { remarks: t('adjust.remarks') });
   const branchId = branch || branches.data?.[0]?.id || '';
   const whList = (whs.data ?? []).filter((w) => w.branchId === branchId);
   const picked = (batches.data ?? []).find((b) => b.id === batchId);
   const check = picked ? checkDelta(delta, picked.onHand) : 'format';
-  const formOk = !!branchId && !!wh && !!reason && !!picked && check === 'ok' && validCost(cost);
+  const formOk = missing.length === 0 && !!branchId && !!wh && !!reason && !!picked && check === 'ok' && validCost(cost);
 
   async function run(fn: () => Promise<unknown>, done: string) {
     if (busy) return;
@@ -187,7 +190,10 @@ export default function AdjustmentsScreen() {
               error={validCost(cost) ? null : t('adjust.v.format')}
             />
           ) : null}
-          <Field label={t('adjust.remarks')} value={remarks} onChange={setRemarks} />
+          {fc.wrap('remarks', t('adjust.remarks'), (label) => (
+            <Field label={label} value={remarks} onChange={setRemarks} />
+          ))}
+          <Missing names={missing} />
           <Button
             label={t('adjust.save')}
             disabled={busy || !formOk}
@@ -199,12 +205,12 @@ export default function AdjustmentsScreen() {
                 qtyDelta: delta.trim(),
                 ...(costAllowed(delta) && cost.trim() ? { unitCost: cost.trim() } : {}),
               };
-              const body = {
+              const body = fc.strip({
                 branchId,
                 reasonCode: reason,
                 ...(remarks.trim() ? { remarks: remarks.trim() } : {}),
                 lines: [line],
-              };
+              });
               void run(
                 () => createAdjustment(client!, body, ak.keyFor(JSON.stringify(body))),
                 t('adjust.saved'),

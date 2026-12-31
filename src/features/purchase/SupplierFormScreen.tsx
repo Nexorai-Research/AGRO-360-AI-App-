@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { ApiError, errorMessage, type ErrorMessage } from '@/api/errors';
 import { Button } from '@/ui/Button';
 import { Card, Check, Chips, Field, Notice, kit, useActionKey } from '@/ui/kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { StateView } from '../stock/StateView';
 import {
   SUPPLIER_PERM,
@@ -62,12 +63,23 @@ function SupplierForm({ supplier }: { supplier: SupplierFull | null }) {
   };
   const err = (k: keyof SupplierDraft) => (errors[k] ? t(`supplierForm.v.${errors[k]}`) : null);
 
+  const fc = useFieldRules(creating ? 'suppliers.create' : 'suppliers.edit');
+  const missing = fc.missing(
+    { type: d.type, gstin: d.gstin, creditDays: d.creditDays, creditLimit: d.creditLimit },
+    {
+      type: t('supplierForm.type'),
+      gstin: 'GSTIN',
+      creditDays: t('supplierForm.creditDays'),
+      creditLimit: t('supplierForm.creditLimit'),
+    },
+  );
+
   async function save(confirmDuplicate = false) {
     if (busy || !client) return;
     const e = validateSupplier(d);
     setErrors(e);
-    if (Object.keys(e).length > 0) return;
-    const changes = supplierBody(d, supplier);
+    if (Object.keys(e).length > 0 || missing.length > 0) return;
+    const changes = fc.strip(supplierBody(d, supplier));
     if (!creating && Object.keys(changes).length === 0) {
       setFailure({ key: 'supplierForm.nothingChanged', params: { code: 'NOCHANGE' } });
       return;
@@ -116,12 +128,14 @@ function SupplierForm({ supplier }: { supplier: SupplierFull | null }) {
         onChange={(v) => set('name', v)}
         error={err('name')}
       />
-      <Chips
-        label={t('supplierForm.type')}
-        options={SUPPLIER_TYPES.map((x) => ({ id: x as string, label: t(`supplierForm.types.${x}`) }))}
-        value={d.type}
-        onChange={(v) => set('type', v)}
-      />
+      {fc.wrap('type', t('supplierForm.type'), (label) => (
+        <Chips
+          label={label}
+          options={SUPPLIER_TYPES.map((x) => ({ id: x as string, label: t(`supplierForm.types.${x}`) }))}
+          value={d.type}
+          onChange={(v) => set('type', v)}
+        />
+      ))}
       <Field
         label={t('supplierForm.stateCode')}
         value={d.stateCode}
@@ -129,7 +143,9 @@ function SupplierForm({ supplier }: { supplier: SupplierFull | null }) {
         keyboard="number-pad"
         error={err('stateCode')}
       />
-      <Field label="GSTIN" value={d.gstin} onChange={(v) => set('gstin', v)} error={err('gstin')} />
+      {fc.wrap('gstin', 'GSTIN', (label) => (
+        <Field label={label} value={d.gstin} onChange={(v) => set('gstin', v)} error={err('gstin')} />
+      ))}
       <Field label="PAN" value={d.pan} onChange={(v) => set('pan', v)} error={err('pan')} />
       <Field
         label={t('supplierForm.address')}
@@ -137,20 +153,24 @@ function SupplierForm({ supplier }: { supplier: SupplierFull | null }) {
         onChange={(v) => set('address', v)}
         error={err('address')}
       />
-      <Field
-        label={t('supplierForm.creditDays')}
-        value={d.creditDays}
-        onChange={(v) => set('creditDays', v)}
-        keyboard="number-pad"
-        error={err('creditDays')}
-      />
-      <Field
-        label={t('supplierForm.creditLimit')}
-        value={d.creditLimit}
-        onChange={(v) => set('creditLimit', v)}
-        keyboard="decimal-pad"
-        error={err('creditLimit')}
-      />
+      {fc.wrap('creditDays', t('supplierForm.creditDays'), (label) => (
+        <Field
+          label={label}
+          value={d.creditDays}
+          onChange={(v) => set('creditDays', v)}
+          keyboard="number-pad"
+          error={err('creditDays')}
+        />
+      ))}
+      {fc.wrap('creditLimit', t('supplierForm.creditLimit'), (label) => (
+        <Field
+          label={label}
+          value={d.creditLimit}
+          onChange={(v) => set('creditLimit', v)}
+          keyboard="decimal-pad"
+          error={err('creditLimit')}
+        />
+      ))}
       <Field
         label={t('supplierForm.leadTime')}
         value={d.leadTimeDays}
@@ -186,6 +206,7 @@ function SupplierForm({ supplier }: { supplier: SupplierFull | null }) {
           <Button label={t('supplierForm.saveAnyway')} disabled={busy} onPress={() => void save(true)} />
         </Card>
       ) : null}
+      <Missing names={missing} />
       <Button
         label={busy ? t('common.loading') : t('supplierForm.save')}
         disabled={busy}

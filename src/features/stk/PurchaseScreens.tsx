@@ -27,6 +27,7 @@ import {
   validDec,
   type PickedProduct,
 } from './kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { ListFilters } from '../lists/ListFilters';
 import { distinct, emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
 import { humanCode } from '@/format';
@@ -101,7 +102,26 @@ function SupplierForm({ s, onDone }: { s?: Supplier; onDone: () => void }) {
   const [open, setOpen] = useState('');
   const [openBranch, setOpenBranch] = useState('');
   const [openDate, setOpenDate] = useState(today());
+  const fc = useFieldRules(s ? 'suppliers.edit' : 'suppliers.create');
+  const missing = fc.missing(
+    {
+      type,
+      gstin,
+      creditDays: days,
+      creditLimit: limit,
+      ...(!s ? { openingBalance: open } : {}),
+      ...(!s && open ? { openingBranchId: openBranch, openingBalanceDate: openDate } : {}),
+    },
+    {
+      type: t('stkSup.type'),
+      gstin: t('stkSup.gstin'),
+      creditDays: t('stkSup.days'),
+      creditLimit: t('stkSup.limit'),
+      openingBalance: t('stkSup.opening'),
+    },
+  );
   const ok =
+    missing.length === 0 &&
     name.trim().length >= 2 &&
     validGstin(gstin) &&
     validState(state, gstin) &&
@@ -122,27 +142,31 @@ function SupplierForm({ s, onDone }: { s?: Supplier; onDone: () => void }) {
       ...(confirm ? { confirmDuplicate: true } : {}),
     };
     return s
-      ? w.patch(`/procurement/suppliers/${s.id}`, body, t('stkSup.saved'), {
+      ? w.patch(`/procurement/suppliers/${s.id}`, fc.strip(body), t('stkSup.saved'), {
           version: s.version,
           after: onDone,
         })
-      : w.post('/procurement/suppliers', body, t('stkSup.saved'), { after: onDone });
+      : w.post('/procurement/suppliers', fc.strip(body), t('stkSup.saved'), { after: onDone });
   };
   return (
     <Card>
       <Field label={t('stkSup.name')} value={name} onChange={setName} />
-      <Chips
-        label={t('stkSup.type')}
-        options={STATUS_TYPES.map((x) => ({ id: x as string, label: x }))}
-        value={type}
-        onChange={setType}
-      />
-      <Field
-        label={t('stkSup.gstin')}
-        value={gstin}
-        onChange={setGstin}
-        error={validGstin(gstin) ? null : t('stkSup.badGstin')}
-      />
+      {fc.wrap('type', t('stkSup.type'), (label) => (
+        <Chips
+          label={label}
+          options={STATUS_TYPES.map((x) => ({ id: x as string, label: x }))}
+          value={type}
+          onChange={setType}
+        />
+      ))}
+      {fc.wrap('gstin', t('stkSup.gstin'), (label) => (
+        <Field
+          label={label}
+          value={gstin}
+          onChange={setGstin}
+          error={validGstin(gstin) ? null : t('stkSup.badGstin')}
+        />
+      ))}
       <Field
         label={t('stkSup.state')}
         value={state}
@@ -150,29 +174,35 @@ function SupplierForm({ s, onDone }: { s?: Supplier; onDone: () => void }) {
         keyboard="numeric"
         error={state && !validState(state, gstin) ? t('stkSup.badState') : null}
       />
-      <Field
-        label={t('stkSup.days')}
-        value={days}
-        onChange={setDays}
-        keyboard="numeric"
-        error={/^\d{1,3}$/.test(days) ? null : t('stk.badQty')}
-      />
-      <Field
-        label={t('stkSup.limit')}
-        value={limit}
-        onChange={setLimit}
-        keyboard="decimal-pad"
-        error={validDec(limit, 2, true) ? null : t('stk.badAmount')}
-      />
+      {fc.wrap('creditDays', t('stkSup.days'), (label) => (
+        <Field
+          label={label}
+          value={days}
+          onChange={setDays}
+          keyboard="numeric"
+          error={/^\d{1,3}$/.test(days) ? null : t('stk.badQty')}
+        />
+      ))}
+      {fc.wrap('creditLimit', t('stkSup.limit'), (label) => (
+        <Field
+          label={label}
+          value={limit}
+          onChange={setLimit}
+          keyboard="decimal-pad"
+          error={validDec(limit, 2, true) ? null : t('stk.badAmount')}
+        />
+      ))}
       {!s ? (
         <>
-          <Field
-            label={t('stkSup.opening')}
-            value={open}
-            onChange={setOpen}
-            keyboard="decimal-pad"
-            error={open && !validDec(open, 2) ? t('stk.badAmount') : null}
-          />
+          {fc.wrap('openingBalance', t('stkSup.opening'), (label) => (
+            <Field
+              label={label}
+              value={open}
+              onChange={setOpen}
+              keyboard="decimal-pad"
+              error={open && !validDec(open, 2) ? t('stk.badAmount') : null}
+            />
+          ))}
           {open ? (
             <>
               <Chips
@@ -192,6 +222,7 @@ function SupplierForm({ s, onDone }: { s?: Supplier; onDone: () => void }) {
           ) : null}
         </>
       ) : null}
+      <Missing names={missing} />
       <Msgs w={w} />
       {w.warn ? (
         <>
@@ -1067,7 +1098,9 @@ export function PaySupplierScreen() {
     setAmount(pickedTotal(bills, next));
   };
   const extra = validDec(amount, 2) && ledger.data ? dec(amount).minus(ledger.data.outstandingBills) : null;
-  const ok = !!sup && !!branch && !!mode && validDay(date) && validDec(amount, 2);
+  const fc = useFieldRules('supplier_payments.create');
+  const missing = fc.missing({ reference: ref }, { reference: t('stkPay.reference') });
+  const ok = missing.length === 0 && !!sup && !!branch && !!mode && validDay(date) && validDec(amount, 2);
   return (
     <Page title={t('stkPay.title')} hint={t('stkPay.hint')} allowed={can('purchase.payment.create')}>
       <Card>
@@ -1135,7 +1168,10 @@ export function PaySupplierScreen() {
         {extra && extra.gt(0) ? (
           <Text style={tone.warn}>{t('stkPay.advanceWarn', { extra: formatINR(extra.toFixed(2)) })}</Text>
         ) : null}
-        <Field label={t('stkPay.reference')} value={ref} onChange={setRef} />
+        {fc.wrap('reference', t('stkPay.reference'), (label) => (
+          <Field label={label} value={ref} onChange={setRef} />
+        ))}
+        <Missing names={missing} />
         <Msgs w={w} />
         <Btn
           label={t('stkPay.pay')}
@@ -1143,7 +1179,7 @@ export function PaySupplierScreen() {
           onPress={() =>
             void w.post(
               '/procurement/supplier-payments',
-              {
+              fc.strip({
                 supplierId: sup!.id,
                 branchId: branch,
                 paymentDate: date.trim(),
@@ -1155,7 +1191,7 @@ export function PaySupplierScreen() {
                     : { amount: p.amount };
                 })(),
                 ...(blank(ref) ? { reference: ref.trim() } : {}),
-              },
+              }),
               t('stkPay.paid'),
               { after: () => (setAmount(''), setPicked(new Set())) },
             )

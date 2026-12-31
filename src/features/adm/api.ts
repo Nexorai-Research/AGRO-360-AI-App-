@@ -156,8 +156,23 @@ export interface FieldCfg {
   locked: boolean;
   visible: boolean;
   required: boolean | null;
+  /** false: shown greyed out and refused by the server. */
+  enabled?: boolean;
+  /** false (Edit forms only): shows its value but cannot be changed. */
+  editable?: boolean;
   labels: Record<string, string>;
   sortOrder: number | null;
+}
+export interface ConfigModule {
+  key: string;
+  label: string;
+  description: string;
+  submodules: {
+    key: string;
+    label: string;
+    description: string;
+    screens: { screen: string; mode: 'add' | 'edit'; fields: number; customised: number }[];
+  }[];
 }
 export interface MenuCfg {
   key: string;
@@ -168,7 +183,14 @@ export interface MenuCfg {
 export const fetchScreens = (c: ApiClient, signal?: AbortSignal) =>
   c.get<{ items: { screen: string; fields: number }[] }>('/config/fields', { signal });
 export const fetchFieldCfg = (c: ApiClient, screen: string, signal?: AbortSignal) =>
-  c.get<{ screen: string; fields: FieldCfg[] }>(`/config/fields/${encodeURIComponent(screen)}`, { signal });
+  c.get<{ screen: string; mode?: 'add' | 'edit'; fields: FieldCfg[] }>(
+    `/config/fields/${encodeURIComponent(screen)}`,
+    { signal },
+  );
+export const fetchConfigModules = (c: ApiClient, signal?: AbortSignal) =>
+  c.get<{ items: ConfigModule[] }>('/config/modules', { signal });
+export const resetFieldCfg = (c: ApiClient, screen: string, idempotencyKey: string) =>
+  c.delete<unknown>(`/config/fields/${encodeURIComponent(screen)}`, { idempotencyKey });
 export const saveFieldCfg = (c: ApiClient, screen: string, fields: unknown[], idempotencyKey: string) =>
   c.put<{ screen: string; fields: FieldCfg[] }>(`/config/fields/${encodeURIComponent(screen)}`, {
     body: { fields },
