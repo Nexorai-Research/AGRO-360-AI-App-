@@ -34,6 +34,7 @@ export const MODULES: AppModule[] = [
       { key: 'adjustments', href: '/adjustments', icon: '⚖️' },
       { key: 'transfers', href: '/transfers', icon: '🚚' },
       { key: 'batches', href: '/batches', icon: '🧪' },
+      { key: 'stockMake', href: '/stock-make', icon: '🏗️' },
       { key: 'stockReports', href: '/stock-reports', icon: '📈' },
       { key: 'purchase', href: '/purchase', icon: '🛒' },
       { key: 'purchaseMoney', href: '/purchase-money', icon: '💸' },

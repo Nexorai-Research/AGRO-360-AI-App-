@@ -1444,3 +1444,14 @@ Mocked API, not run against the real backend or a phone. Copied from the web's `
 | 44.2 Move a pending promise's date, with a future date, a reason and the date seen | DONE for the checks; the box is not rendered in a test | `__tests__/wp44.test.tsx` |
 | 44.3 Promise report by customer or by staff member | Built, no test of its own | - |
 | Not built: the web's payment reminder popup, "promise from the counter", cancel with a reason and scope, instalment schedules, date range on the report | Not built | - |
+
+## Web parity, phase 45: unit conversion, recipes and production
+
+Mocked API, not run against the real backend or a phone. Copied from the web's `inventory.js`, `conversions.ts` and `production.ts`. Screen: `app/stock-make.tsx`.
+
+| Feature | State | Test |
+|---|---|---|
+| 45.1 Convert one product into another, with the batch when the product has batches; the last 20 conversions | Built; the form is not rendered in a test | - |
+| 45.2 Recipes: list, add (1 to 30 materials), switch off | DONE for the list and the rules; the form is not sent in a test | `__tests__/wp45.test.tsx` |
+| 45.3 Production from a recipe and the last 20 runs | Built; not tested | - |
+| Limits: batches are listed for the product across warehouses (the server refuses one that is not in the chosen warehouse) | Limit | - |

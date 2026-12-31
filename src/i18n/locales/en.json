@@ -623,7 +623,8 @@
     "offlineBills": "Offline bills",
     "syncDesk": "Offline sync desk",
     "franchiseAccess": "Franchise access",
-    "userAccess": "Access control"
+    "userAccess": "Access control",
+    "stockMake": "Convert and produce"
   },
   "pos": {
     "title": "New bill",
@@ -2003,7 +2004,8 @@
     "offlineBills": "Bills made without network, sync",
     "syncDesk": "Phones, offline bills to decide",
     "franchiseAccess": "Tick the menus and features a franchise may use",
-    "userAccess": "Tick the menus and features one person may use"
+    "userAccess": "Tick the menus and features one person may use",
+    "stockMake": "Change one product into another, keep recipes and make stock from them."
   },
   "modules": {
     "account": {
@@ -7689,5 +7691,41 @@
     "held": "Held back (consent or opt-out): {{count}}.",
     "none": "Owe nothing: {{count}}.",
     "noProvider": "No message provider is connected yet, so they wait in the outbox."
+  },
+  "wp45": {
+    "title": "Convert and produce",
+    "which": "What to do",
+    "convertTab": "Convert",
+    "recipesTab": "Recipes",
+    "produceTab": "Production",
+    "warehouse": "Warehouse",
+    "from": "Product to convert",
+    "batch": "Batch",
+    "fromQty": "Quantity taken",
+    "to": "Product it becomes",
+    "toQty": "Quantity made",
+    "toBatch": "Batch number of the new stock (optional)",
+    "convert": "Convert",
+    "converted": "Stock converted.",
+    "noConversions": "No conversions yet.",
+    "newRecipe": "New recipe",
+    "recipeName": "Recipe name",
+    "finished": "Finished product",
+    "output": "Quantity one recipe makes",
+    "material": "Material",
+    "materialQty": "Quantity of the material",
+    "addMaterial": "Add this material",
+    "saveRecipe": "Save recipe",
+    "recipeSaved": "Recipe saved.",
+    "noRecipes": "No recipes yet.",
+    "stop": "Stop using {{name}}",
+    "stopped": "Recipe switched off.",
+    "recipe": "Recipe",
+    "makeQty": "Quantity to make",
+    "newBatch": "Batch number (optional)",
+    "expiry": "Expiry date (optional)",
+    "make": "Make it",
+    "made": "Production recorded.",
+    "noRuns": "No production yet."
   }
 }
