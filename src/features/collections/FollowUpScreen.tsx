@@ -20,8 +20,8 @@ import {
   xkey,
   type Outcome,
 } from './extras-api';
-import { buildOutcome, buildPromise, outcomeErrors, promiseErrors } from './extras-logic';
-import { PromiseReport, RescheduleBox } from './PromiseExtras';
+import { buildOutcome, buildPromise, outcomeErrors, promiseErrors, splitInstallments } from './extras-logic';
+import { CancelBox, PromiseReport, RescheduleBox } from './PromiseExtras';
 
 type Tab = 'tasks' | 'promises' | 'receipts';
 
@@ -35,7 +35,6 @@ export default function FollowUpScreen() {
   const ready = client !== null && me !== null;
   const outcomeKey = useActionKey();
   const promiseKey = useActionKey();
-  const cancelKey = useActionKey();
 
   const tabs: { value: Tab; label: string }[] = [
     ...(can(XPERM.tasks) ? [{ value: 'tasks' as Tab, label: t('followup.tabTasks') }] : []),
@@ -58,6 +57,9 @@ export default function FollowUpScreen() {
   const [pAmount, setPAmount] = useState('');
   const [pDate, setPDate] = useState('');
   const [pNote, setPNote] = useState('');
+  const [split, setSplit] = useState(false);
+  const [count, setCount] = useState('3');
+  const [every, setEvery] = useState('1');
 
   const [tried, setTried] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -112,6 +114,7 @@ export default function FollowUpScreen() {
   const fields = { note, amount, date };
   const oErr = outcome ? outcomeErrors(outcome, fields) : [];
   const pErr = promiseErrors({ customerId: customer?.id ?? '', amount: pAmount, date: pDate, note: pNote });
+  const schedule = split ? splitInstallments(pAmount, count, pDate, every) : null;
   const active = shown === 'tasks' ? tasks : shown === 'promises' ? promises : receipts;
 
   function saveOutcome(task: CollectionTask) {
@@ -133,8 +136,13 @@ export default function FollowUpScreen() {
   }
   function savePromise() {
     setTried(true);
-    if (pErr.length > 0 || !customer) return;
+    if (pErr.length > 0 || !customer || (split && !schedule)) return;
     const body = buildPromise({ amount: pAmount, date: pDate, note: pNote });
+    if (schedule) {
+      // the promised date is the last instalment's date
+      body.installments = schedule;
+      body.promiseDate = schedule[schedule.length - 1]!.promiseDate;
+    }
     void act(
       t('followup.promiseSaved'),
       () =>
@@ -152,6 +160,7 @@ export default function FollowUpScreen() {
         setPDate('');
         setPNote('');
         setTerm('');
+        setSplit(false);
       },
     );
   }
@@ -273,12 +282,29 @@ export default function FollowUpScreen() {
                 error={tried && pErr.includes('amount') ? t('followup.v.amount') : null}
               />
               <Field
-                label={t('followup.promiseDate')}
+                label={t(split ? 'wp53.firstDate' : 'followup.promiseDate')}
                 value={pDate}
                 onChange={setPDate}
                 placeholder="YYYY-MM-DD"
                 error={tried && pErr.includes('date') ? t('followup.v.date') : null}
               />
+              <Button
+                kind="ghost"
+                label={t(split ? 'wp53.oneAmount' : 'wp53.split')}
+                onPress={() => setSplit((v) => !v)}
+              />
+              {split ? (
+                <>
+                  <Field label={t('wp53.count')} value={count} onChange={setCount} keyboard="numeric" />
+                  <Field label={t('wp53.every')} value={every} onChange={setEvery} keyboard="numeric" />
+                  {(schedule ?? []).map((x, i) => (
+                    <Text key={x.promiseDate} style={k.sub}>
+                      {t('wp53.row', { no: i + 1, date: x.promiseDate, amount: formatINR(x.amount) })}
+                    </Text>
+                  ))}
+                  {tried && !schedule ? <Text style={k.error}>{t('wp53.badSplit')}</Text> : null}
+                </>
+              ) : null}
               <Field label={t('followup.note')} value={pNote} onChange={setPNote} multiline />
               <View style={k.row}>
                 <Button label={t('followup.savePromise')} disabled={busy} onPress={savePromise} />
@@ -304,20 +330,24 @@ export default function FollowUpScreen() {
                     received: formatINR(p.receivedAmount),
                     status: t(`followup.pstatus.${p.status}`, { defaultValue: p.status }),
                   })}
+                  {p.installmentNo
+                    ? ` · ${t('wp53.instalment', { no: p.installmentNo, of: p.installmentOf })}`
+                    : ''}
                 </Text>
                 {p.status === 'PENDING' && can(XPERM.promise) ? (
                   <RescheduleBox id={p.id} date={p.promiseDate} />
                 ) : null}
-                {p.status === 'PENDING' ? (
-                  <Button
-                    kind="ghost"
-                    label={`${t('followup.cancelPromise')} ${p.customerName}`}
-                    disabled={busy}
-                    onPress={() =>
+                {p.status === 'PENDING' && can(XPERM.promise) ? (
+                  <CancelBox
+                    id={p.id}
+                    name={p.customerName}
+                    instalments={(p.installmentOf ?? 0) > 1}
+                    busy={busy}
+                    onCancel={(body, key, done) =>
                       void act(
                         t('followup.promiseCancelled'),
-                        () => cancelPromise(client!, p.id, cancelKey.keyFor(`cancel|${p.id}`)),
-                        () => cancelKey.reset(),
+                        () => cancelPromise(client!, p.id, body, key),
+                        done,
                       )
                     }
                   />

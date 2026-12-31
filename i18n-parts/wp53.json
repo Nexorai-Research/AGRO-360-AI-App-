@@ -1,0 +1,68 @@
+{
+ "en": {
+  "wp53": {
+   "thisOne": "This one only",
+   "wholeSchedule": "Whole schedule",
+   "cancelReason": "Why is it cancelled?",
+   "badReason": "Say why, in 3 to 200 characters.",
+   "confirmCancel": "Confirm cancel",
+   "from": "Promise date from (YYYY-MM-DD)",
+   "to": "Promise date to (YYYY-MM-DD)",
+   "badDate": "Enter dates as YYYY-MM-DD.",
+   "badOrder": "\"To\" must not be before \"from\".",
+   "noRowsInDates": "No promise falls in these dates.",
+   "split": "Split into instalments",
+   "oneAmount": "Pay in one amount",
+   "firstDate": "First instalment date",
+   "count": "Number of instalments (2 to 12)",
+   "every": "Months between instalments (1 to 12)",
+   "row": "{{no}}. {{date}} · {{amount}}",
+   "badSplit": "Instalments need a whole-rupee amount, a future first date, 2 to 12 parts and a gap of 1 to 12 months.",
+   "instalment": "Instalment {{no}} of {{of}}"
+  }
+ },
+ "hi": {
+  "wp53": {
+   "thisOne": "केवल यही",
+   "wholeSchedule": "पूरी किस्त योजना",
+   "cancelReason": "रद्द क्यों कर रहे हैं?",
+   "badReason": "कारण 3 से 200 अक्षरों में लिखें।",
+   "confirmCancel": "रद्द करना पक्का करें",
+   "from": "वादे की तारीख से (YYYY-MM-DD)",
+   "to": "वादे की तारीख तक (YYYY-MM-DD)",
+   "badDate": "तारीख YYYY-MM-DD में लिखें।",
+   "badOrder": "\"तक\" की तारीख \"से\" के पहले नहीं हो सकती।",
+   "noRowsInDates": "इन तारीखों में कोई वादा नहीं।",
+   "split": "किस्तों में बाँटें",
+   "oneAmount": "एक ही रकम में भुगतान",
+   "firstDate": "पहली किस्त की तारीख",
+   "count": "किस्तों की संख्या (2 से 12)",
+   "every": "किस्तों के बीच महीने (1 से 12)",
+   "row": "{{no}}. {{date}} · {{amount}}",
+   "badSplit": "किस्तों के लिए पूरे रुपयों की रकम, आगे की पहली तारीख, 2 से 12 किस्तें और 1 से 12 महीने का अंतर चाहिए।",
+   "instalment": "किस्त {{of}} में से {{no}}"
+  }
+ },
+ "mr": {
+  "wp53": {
+   "thisOne": "फक्त हेच",
+   "wholeSchedule": "संपूर्ण हप्ता योजना",
+   "cancelReason": "रद्द का करत आहात?",
+   "badReason": "कारण 3 ते 200 अक्षरांत लिहा.",
+   "confirmCancel": "रद्द करणे निश्चित करा",
+   "from": "वचन तारीख पासून (YYYY-MM-DD)",
+   "to": "वचन तारीख पर्यंत (YYYY-MM-DD)",
+   "badDate": "तारीख YYYY-MM-DD अशी लिहा.",
+   "badOrder": "\"पर्यंत\" तारीख \"पासून\" च्या आधी असू शकत नाही.",
+   "noRowsInDates": "या तारखांत एकही वचन नाही.",
+   "split": "हप्त्यांत विभागा",
+   "oneAmount": "एकाच रकमेत भरणा",
+   "firstDate": "पहिल्या हप्त्याची तारीख",
+   "count": "हप्त्यांची संख्या (2 ते 12)",
+   "every": "हप्त्यांमधील महिने (1 ते 12)",
+   "row": "{{no}}. {{date}} · {{amount}}",
+   "badSplit": "हप्त्यांसाठी पूर्ण रुपयांची रक्कम, पुढची पहिली तारीख, 2 ते 12 हप्ते आणि 1 ते 12 महिन्यांचे अंतर हवे.",
+   "instalment": "हप्ता {{of}} पैकी {{no}}"
+  }
+ }
+}
