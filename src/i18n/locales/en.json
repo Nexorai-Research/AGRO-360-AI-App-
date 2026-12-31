@@ -7654,5 +7654,12 @@
     "smsCancel": "Cancel",
     "smsQueued": "Balance message queued.",
     "smsBlocked": "Not sent: {{reason}}"
+  },
+  "wp43": {
+    "title": "Unpaid bills",
+    "hint": "Tick the bills this payment is for. With none ticked, the oldest due bills are paid first.",
+    "overdue": "{{days}} days overdue",
+    "more": "Showing {{shown}} of {{count}} unpaid bills.",
+    "advance": "{{amount}} is already with this supplier as an advance."
   }
 }

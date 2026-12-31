@@ -1,0 +1,5 @@
+{
+ "en": { "wp43": { "title": "Unpaid bills", "hint": "Tick the bills this payment is for. With none ticked, the oldest due bills are paid first.", "overdue": "{{days}} days overdue", "more": "Showing {{shown}} of {{count}} unpaid bills.", "advance": "{{amount}} is already with this supplier as an advance." } },
+ "hi": { "wp43": { "title": "बकाया बिल", "hint": "जिन बिलों का भुगतान है उन पर निशान लगाएँ। कोई निशान न हो तो सबसे पुराने देय बिल पहले चुकाए जाते हैं।", "overdue": "{{days}} दिन से बकाया", "more": "{{count}} में से {{shown}} बकाया बिल दिखाए गए।", "advance": "{{amount}} इस सप्लायर के पास पहले से अग्रिम है।" } },
+ "mr": { "wp43": { "title": "थकीत बिले", "hint": "ज्या बिलांचे पैसे देत आहात त्यांवर खूण करा. खूण नसेल तर सर्वात जुनी देय बिले आधी भरली जातात.", "overdue": "{{days}} दिवस थकीत", "more": "{{count}} पैकी {{shown}} थकीत बिले दाखवली आहेत.", "advance": "{{amount}} या पुरवठादाराकडे आधीच आगाऊ आहे." } }
+}

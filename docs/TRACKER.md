@@ -1425,3 +1425,11 @@ Mocked API, not run against the real backend or a phone. Copied from the web's `
 | 41.3 Portal numbers (IRN, acknowledgement, e-way bill) read and saved, each pair checked together | DONE (mocked client) | `__tests__/wp41.test.tsx` |
 | 41.4 "SMS balance" on the customer's credit panel, asks first, shows why a message was not sent | DONE (mocked client) | `__tests__/wp41-sms.test.tsx` |
 | Not built: gate pass print of a delivery challan (the app has no delivery challan screen at all) | Not built | - |
+
+## Web parity, phase 43: choose the unpaid bills when paying a supplier
+
+Mocked API, not run against the real backend or a phone. Copied from the web's `supplier-dues.js`, `purchase.js` and `supplierDues`.
+
+| Feature | State | Test |
+|---|---|---|
+| 43.1 Pay a supplier lists the unpaid bills (date, days overdue, amount due) and any advance; ticking bills fills the amount and allocates to them (`GET /procurement/suppliers/:id/dues`, `allocations`) | DONE for the arithmetic; the list on the screen is not rendered in a test | `__tests__/wp43.test.ts` |

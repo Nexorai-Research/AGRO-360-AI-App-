@@ -30,6 +30,7 @@ import {
 import { ListFilters } from '../lists/ListFilters';
 import { distinct, emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
 import { humanCode } from '@/format';
+import { overdueDays, pickedTotal, spread, type Dues } from './supplier-dues';
 
 // Procurement screens the web "Purchase" page has and the first purchase screens did not. Paths and permissions come from
 // apps/api/src/procurement.controller.ts and apps/web/src/pages/purchase.js. Money and quantities are text; the server matches and posts.
@@ -1051,12 +1052,26 @@ export function PaySupplierScreen() {
     enabled: ready && !!sup && can('purchase.supplier.ledger.view'),
     retry: false,
   });
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const dues = useQuery({
+    queryKey: ['stk', userId, 'supplierdues', sup?.id],
+    queryFn: ({ signal }) => client!.get<Dues>(`/procurement/suppliers/${sup!.id}/dues`, { signal }),
+    enabled: ready && !!sup && can('purchase.payment.create'),
+    retry: false,
+  });
+  const bills = dues.data?.items ?? [];
+  const toggle = (id: string) => {
+    const next = new Set(picked);
+    if (!next.delete(id)) next.add(id);
+    setPicked(next);
+    setAmount(pickedTotal(bills, next));
+  };
   const extra = validDec(amount, 2) && ledger.data ? dec(amount).minus(ledger.data.outstandingBills) : null;
   const ok = !!sup && !!branch && !!mode && validDay(date) && validDec(amount, 2);
   return (
     <Page title={t('stkPay.title')} hint={t('stkPay.hint')} allowed={can('purchase.payment.create')}>
       <Card>
-        <SupplierPick value={sup} onPick={setSup} />
+        <SupplierPick value={sup} onPick={(v) => (setSup(v), setPicked(new Set()), setAmount(''))} />
         <Chips
           label={t('stkPay.branch')}
           options={(branches.data ?? []).map((b) => ({ id: b.id, label: b.name }))}
@@ -1076,6 +1091,37 @@ export function PaySupplierScreen() {
           value={mode}
           onChange={setMode}
         />
+        {dues.data && bills.length > 0 ? (
+          <View>
+            <Text style={kit.name}>{t('wp43.title')}</Text>
+            <Text style={kit.sub}>{t('wp43.hint')}</Text>
+            {bills.map((b) => {
+              const days = overdueDays(b.dueDate, today());
+              const on = picked.has(b.id);
+              return (
+                <Btn
+                  key={b.id}
+                  kind="ghost"
+                  label={[
+                    `${on ? '☑' : '☐'} ${b.number ?? b.invoiceNo}`,
+                    shortDate(b.invoiceDate),
+                    days > 0 ? t('wp43.overdue', { days }) : '',
+                    formatINR(b.outstanding),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  onPress={() => toggle(b.id)}
+                />
+              );
+            })}
+            {dues.data.count > bills.length ? (
+              <Text style={kit.sub}>{t('wp43.more', { shown: bills.length, count: dues.data.count })}</Text>
+            ) : null}
+          </View>
+        ) : null}
+        {dues.data?.advance && dec(dues.data.advance).gt(0) ? (
+          <Text style={kit.sub}>{t('wp43.advance', { amount: formatINR(dues.data.advance) })}</Text>
+        ) : null}
         <Field
           label={t('stkPay.amount')}
           value={amount}
@@ -1102,11 +1148,16 @@ export function PaySupplierScreen() {
                 branchId: branch,
                 paymentDate: date.trim(),
                 modeCode: mode,
-                amount: amount.trim(),
+                ...(() => {
+                  const p = spread(bills, picked, amount.trim());
+                  return p.allocations
+                    ? { amount: p.amount, allocations: p.allocations }
+                    : { amount: p.amount };
+                })(),
                 ...(blank(ref) ? { reference: ref.trim() } : {}),
               },
               t('stkPay.paid'),
-              { after: () => setAmount('') },
+              { after: () => (setAmount(''), setPicked(new Set())) },
             )
           }
         />
