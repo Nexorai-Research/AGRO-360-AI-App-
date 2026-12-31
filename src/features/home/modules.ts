@@ -54,6 +54,8 @@ export const MODULES: AppModule[] = [
       { key: 'stkGrn', href: '/purchase-receipts', icon: '📦' },
       { key: 'stkBill', href: '/purchase-bills', icon: '🧾' },
       { key: 'stkPay', href: '/pay-supplier', icon: '💸' },
+      { key: 'purchaseBulk', href: '/purchase-bulk', icon: '📑' },
+      { key: 'supplierExtras', href: '/supplier-extras', icon: '📨' },
     ],
   },
   {
