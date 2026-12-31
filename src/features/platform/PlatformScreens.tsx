@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/ui/Button';
 import { StateView } from '../stock/StateView';
 import { PLATFORM_ROLES, isPlatformUser } from './roles';
+import { StatePicker } from './StatePicker';
 import {
   loginMessage,
   loginStateKey,
@@ -287,12 +288,13 @@ function NewFranchiseForm({ onDone }: { onDone: () => void }) {
     <Card>
       <Text style={kit.name}>{t('wp12.fr.newTitle')}</Text>
       <Text style={kit.sub}>{t('wp12.fr.newHint')}</Text>
-      {text.map((k) => (
-        <Field key={k} label={t(`wp12.fr.f.${k}`)} value={f[k]} onChange={set(k)} error={bad(k)} />
-      ))}
-      {/^\d{2}$/.test(f.stateCode.trim()) ? (
-        <Text style={kit.sub}>{stateName(f.stateCode.trim())}</Text>
-      ) : null}
+      {text.map((k) =>
+        k === 'stateCode' ? (
+          <StatePicker key={k} label={t('wp12.fr.state')} value={f[k]} onChange={set(k)} error={bad(k)} />
+        ) : (
+          <Field key={k} label={t(`wp12.fr.f.${k}`)} value={f[k]} onChange={set(k)} error={bad(k)} />
+        ),
+      )}
       {act.failure ? <Notice tone="error" text={act.failure} /> : null}
       {made ? (
         <Notice
@@ -423,15 +425,26 @@ function FranchiseCard({ id, onClose }: { id: string; onClose: () => void }) {
   const a = d?.adminLogin ?? null;
   const lines = (s: FranchiseEdit) =>
     (['displayName', 'legalName', 'businessType', 'stateCode', 'city', 'address', 'gstin'] as const).map(
-      (k) => (
-        <Field
-          key={k}
-          label={t(k === 'address' ? 'wp26.edit.address' : `wp12.fr.f.${k}`)}
-          value={s[k]}
-          onChange={(v) => setEdit({ ...s, [k]: v })}
-          error={editErrors(s).includes(k) ? t(`wp12.fr.v.${k}`, { defaultValue: t('wp26.edit.bad') }) : null}
-        />
-      ),
+      (k) =>
+        k === 'stateCode' ? (
+          <StatePicker
+            key={k}
+            label={t('wp12.fr.state')}
+            value={s.stateCode}
+            onChange={(v) => setEdit({ ...s, stateCode: v })}
+            error={editErrors(s).includes(k) ? t('wp12.fr.v.stateCode') : null}
+          />
+        ) : (
+          <Field
+            key={k}
+            label={t(k === 'address' ? 'wp26.edit.address' : `wp12.fr.f.${k}`)}
+            value={s[k]}
+            onChange={(v) => setEdit({ ...s, [k]: v })}
+            error={
+              editErrors(s).includes(k) ? t(`wp12.fr.v.${k}`, { defaultValue: t('wp26.edit.bad') }) : null
+            }
+          />
+        ),
     );
   return (
     <Card>

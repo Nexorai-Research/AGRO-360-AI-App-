@@ -1,0 +1,56 @@
+{
+ "en": {
+  "wp54": {
+   "quick": {
+    "today": "Today",
+    "month": "This month",
+    "lastMonth": "Last month"
+   },
+   "state": {
+    "none": "not chosen",
+    "pick": "State: {{name}}",
+    "search": "Search state"
+   },
+   "imports": {
+    "edit": "Edit",
+    "editHint": "Correct {{file}}, then choose the file again above and check it."
+   }
+  }
+ },
+ "hi": {
+  "wp54": {
+   "quick": {
+    "today": "आज",
+    "month": "इस महीने",
+    "lastMonth": "पिछले महीने"
+   },
+   "state": {
+    "none": "नहीं चुना",
+    "pick": "राज्य: {{name}}",
+    "search": "राज्य खोजें"
+   },
+   "imports": {
+    "edit": "बदलें",
+    "editHint": "{{file}} को ठीक करें, फिर ऊपर फ़ाइल दोबारा चुनकर जाँचें।"
+   }
+  }
+ },
+ "mr": {
+  "wp54": {
+   "quick": {
+    "today": "आज",
+    "month": "हा महिना",
+    "lastMonth": "मागील महिना"
+   },
+   "state": {
+    "none": "निवडलेले नाही",
+    "pick": "राज्य: {{name}}",
+    "search": "राज्य शोधा"
+   },
+   "imports": {
+    "edit": "बदला",
+    "editHint": "{{file}} दुरुस्त करा, मग वर फाइल पुन्हा निवडून तपासा."
+   }
+  }
+ }
+}
