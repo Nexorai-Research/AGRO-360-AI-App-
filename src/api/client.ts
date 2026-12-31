@@ -16,6 +16,10 @@ export interface ClientOptions {
   fetchImpl?: typeof fetch;
   /** A fetch whose answer can be read piece by piece (expo/fetch on the phone); used only for streamed answers. */
   streamFetch?: typeof fetch;
+  /** "Login As User": the pass of the account that is open, sent as X-Impersonation next to the admin's own token. */
+  getPass?: () => { token: string; expiresAt: string } | null;
+  /** The pass ran out or the server ended it: drop it. The admin stays signed in. */
+  onPassEnded?: (token: string) => void;
 }
 
 export interface RequestOptions {
@@ -49,6 +53,7 @@ export function createClient(o: ClientOptions) {
     key: string,
     corr: string,
     streamed = false,
+    pass: string | null = null,
   ) {
     const headers: Record<string, string> = {
       Authorization: `Bearer ${token}`,
@@ -63,6 +68,7 @@ export function createClient(o: ClientOptions) {
       'X-App-Version': o.appVersion,
     };
     if (o.deviceId) headers['X-Device-Id'] = o.deviceId;
+    if (pass) headers['X-Impersonation'] = pass;
     if (isMutation(method)) headers['Idempotency-Key'] = key;
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (opts.version !== undefined) headers['If-Match'] = `"${opts.version}"`;
@@ -78,23 +84,49 @@ export function createClient(o: ClientOptions) {
     }
   }
 
+  /**
+   * The pass is read once per request, so a retry can never slip from the user's account into the admin's own. A pass that has run
+   * out is not dropped silently (the request would then run as the admin from the user's screen): the request is refused.
+   */
+  function passFor(corr: string): string | null {
+    const p = o.getPass?.() ?? null;
+    if (!p) return null;
+    if (!(Date.parse(p.expiresAt) > Date.now())) passOver(p.token, corr);
+    return p.token;
+  }
+
+  function passOver(token: string, corr: string): never {
+    o.onPassEnded?.(token);
+    throw new ApiError(401, { title: 'IMPERSONATION_ENDED' }, corr);
+  }
+
+  /** A 401 that is about the pass, not about the admin's sign-in: it must not sign the admin out. */
+  async function checkPass(res: Response, pass: string | null, corr: string) {
+    if (res.status !== 401 || !pass) return;
+    const body = (await res.json().catch(() => null)) as Problem | null;
+    if (body?.title === 'IMPERSONATION_ENDED') passOver(pass, corr);
+  }
+
   async function request<T>(method: Method, path: string, opts: RequestOptions = {}): Promise<T> {
     // Created once here and reused for the retry after a refresh, so a retry never creates a second document.
     const key = opts.idempotencyKey ?? o.uuid();
     const corr = o.uuid();
+    const pass = passFor(corr);
     let token = await o.getToken();
     if (!token) {
       o.onSignedOut();
       throw new ApiError(401, { title: 'UNAUTHENTICATED' }, corr);
     }
-    let res = await send(method, path, opts, token, key, corr);
+    let res = await send(method, path, opts, token, key, corr, false, pass);
+    await checkPass(res, pass, corr);
     if (res.status === 401) {
       token = await o.refreshToken();
       if (!token) {
         o.onSignedOut();
         throw new ApiError(401, { title: 'UNAUTHENTICATED' }, corr);
       }
-      res = await send(method, path, opts, token, key, corr);
+      res = await send(method, path, opts, token, key, corr, false, pass);
+      await checkPass(res, pass, corr);
       if (res.status === 401) {
         o.onSignedOut();
         throw new ApiError(401, { title: 'UNAUTHENTICATED' }, corr);
@@ -137,19 +169,22 @@ export function createClient(o: ClientOptions) {
   ): Promise<void> {
     const key = opts.idempotencyKey ?? o.uuid();
     const corr = o.uuid();
+    const pass = passFor(corr);
     let token = await o.getToken();
     if (!token) {
       o.onSignedOut();
       throw new ApiError(401, { title: 'UNAUTHENTICATED' }, corr);
     }
-    let res = await send('POST', path, opts, token, key, corr, true);
+    let res = await send('POST', path, opts, token, key, corr, true, pass);
+    await checkPass(res, pass, corr);
     if (res.status === 401) {
       token = await o.refreshToken();
       if (!token) {
         o.onSignedOut();
         throw new ApiError(401, { title: 'UNAUTHENTICATED' }, corr);
       }
-      res = await send('POST', path, opts, token, key, corr, true);
+      res = await send('POST', path, opts, token, key, corr, true, pass);
+      await checkPass(res, pass, corr);
     }
     if (!res.ok) {
       let data: unknown = null;

@@ -8,6 +8,8 @@ import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '@/ui/BottomNav';
+import { ImpersonationBanner } from '@/ui/ImpersonationBanner';
+import { useImpersonation } from '@/auth/impersonation';
 import { colors } from '@/ui/theme';
 import { useTelemetry } from '@/telemetry/useTelemetry';
 import { useOfflineSync } from '@/features/offline/useOfflineSync';
@@ -27,7 +29,8 @@ function Gate() {
   useTelemetry(); // usage reporting for the observability screens (web parity 13); off for platform operators and when switched off
   // The phone draws under the status bar (edge to edge). Home and login paint their own header there; every other screen starts below it.
   const atHome = (segments as string[]).length === 0;
-  const topGap = atHome || segments[0] === 'login' ? 0 : insets.top;
+  const pass = useImpersonation(); // while another user's account is open, the banner takes the top gap
+  const topGap = pass || atHome || segments[0] === 'login' ? 0 : insets.top;
   const onLogin = segments[0] === 'login';
   // Until the saved session is checked (and the redirect has happened) show a plain background, never a flash of the wrong screen.
   const covering =
@@ -39,6 +42,7 @@ function Gate() {
   }, [status, segments, router, onLogin]);
   return (
     <View style={{ flex: 1 }}>
+      <ImpersonationBanner />
       <View style={{ flex: 1, paddingTop: topGap }}>
         {/* each screen has its own error boundary: one that breaks while drawing shows "could not be shown", the app keeps working */}
         <Stack screenOptions={{ headerShown: false }} unstable_screenErrorBoundary={ScreenErrorFallback} />

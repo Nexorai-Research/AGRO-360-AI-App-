@@ -166,6 +166,7 @@ export const MODULES: AppModule[] = [
       { key: 'documents', href: '/documents', icon: '📁' },
       { key: 'security', href: '/security', icon: '🛡️' },
       { key: 'userSecurity', href: '/user-security', icon: '🔓' },
+      { key: 'userCredentials', href: '/user-credentials', icon: '🔐' },
       { key: 'observability', href: '/observability', icon: '📡' },
       { key: 'syncDesk', href: '/sync-desk', icon: '🔄' },
     ],

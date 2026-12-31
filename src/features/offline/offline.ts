@@ -1,12 +1,20 @@
 import { File, Paths } from 'expo-file-system';
 import type { ApiClient } from '@/api/client';
 import { ApiError } from '@/api/errors';
+import { currentPass } from '@/auth/impersonation';
 import { getAppVersion, getDeviceId, newId } from '@/device';
 import { dec } from '@/money';
 import type { Branch, InvoiceBody, PaymentMode, ProductLite, Warehouse } from '../pos/api';
 import { createJournal, type Journal, type Op } from './journal';
 import { secureStore, type Store } from './store';
-import { apiTransport, backoffMs, pullAll, runSync, type SyncOutcome } from './sync';
+import {
+  apiTransport,
+  backoffMs,
+  pullAll,
+  runSync,
+  type SyncOutcome,
+  type Transport,
+} from './sync';
 
 // Web parity phase 14: offline billing. The owner chose the web's design (journal + sync, 19 November 2026). On the web it is a
 // library only (apps/web/src/offline); here it is wired to the counter: when the network is gone, a bill is written to a journal in
@@ -156,11 +164,27 @@ export async function cachedProductCount(userId: string) {
   return { count: Object.keys(c.items).length, at: c.at || null };
 }
 
+/**
+ * Offline bills belong to the phone's own sign-in. While an admin is inside a user's account ("Login As User") nothing is saved for
+ * later or sent: a waiting bill could otherwise be booked under the wrong person.
+ */
+const refuseInsideAccount = () => {
+  if (currentPass()) throw new ApiError(403, { title: 'IMPERSONATION_OFFLINE' });
+};
+function ownAccountOnly(t: Transport): Transport {
+  return {
+    push: async (b) => (refuseInsideAccount(), t.push(b)),
+    status: async (b) => (refuseInsideAccount(), t.status(b)),
+    pull: async (q) => (refuseInsideAccount(), t.pull(q)),
+  };
+}
+
 /** Gets everything the counter needs to sell offline: the grant and the product list (only the changes after the first time). */
 export async function prepareOffline(
   client: ApiClient,
   userId: string,
 ): Promise<{ grant: Readiness; products: number }> {
+  refuseInsideAccount();
   const { store, journal } = await openOffline(userId);
   const g = await client.post<Grant>('/sync/offline-grant', {
     body: { deviceId: journal.deviceId },
@@ -218,6 +242,7 @@ export function estimateTotal(
 
 /** Writes the bill to the journal (first, before anything is shown as done). The bill body is the online one; the server adds the key. */
 export async function saveOfflineSale(userId: string, body: InvoiceBody, note: Op['note']): Promise<Op> {
+  refuseInsideAccount();
   const { journal } = await openOffline(userId);
   return journal.append('SALE_INVOICE', body as unknown as Record<string, unknown>, { note });
 }
@@ -241,6 +266,7 @@ export const resetSyncBackoff = () => {
  * Only one run at a time. Returns null when nothing was due.
  */
 export async function syncNow(client: ApiClient, userId: string, force = false): Promise<SyncOutcome | null> {
+  if (currentPass()) return null;
   if (running) return running;
   if (!force && Date.now() < nextTry) return null;
   running = (async () => {
@@ -248,7 +274,7 @@ export async function syncNow(client: ApiClient, userId: string, force = false):
     if ((await journal.byState('PENDING', 'SENDING')).length === 0) return null;
     const out = await runSync({
       journal,
-      transport: apiTransport(client, newId),
+      transport: ownAccountOnly(apiTransport(client, newId)),
       appVersion: getAppVersion(),
       failures,
     });
