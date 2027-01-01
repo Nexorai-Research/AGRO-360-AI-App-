@@ -18,6 +18,7 @@ import {
 } from './usr-api';
 import { DOC_MAX_BYTES, extensionOk, validDocTitle, validExpiry } from './usr-logic';
 import { pickFile, saveAndShare, type PickedFile } from './usr-files';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 /** Counts by status (GET /documents/dashboard). A failure here never hides the list. */
 export function DocDashboard({
@@ -108,21 +109,26 @@ export function UploadForm({
   const [expiresOn, setExpiresOn] = useState('');
   const [notes, setNotes] = useState('');
   const [touched, setTouched] = useState(false);
+  const fc = useFieldRules('documents.upload');
+  const missing = fc.missing(
+    { category, expiresOn, notes },
+    { category: t('documents.categoryFilter'), expiresOn: t('dcm.expiry'), notes: t('dcm.notes') },
+  );
 
   const shownTitle = title.trim() || (file?.name ?? '');
   const bad =
     !file || fileProblem(file) !== null || !validDocTitle(shownTitle) || !validExpiry(expiresOn.trim());
   const submit = () => {
     setTouched(true);
-    if (bad || !file) return;
-    const body = {
+    if (bad || !file || missing.length > 0) return;
+    const body = fc.strip({
       title: shownTitle,
       category,
       expiresOn: expiresOn.trim() || null,
       notes: notes.trim() || null,
       filename: file.name,
       contentBase64: file.base64,
-    };
+    });
     // the content is part of the action: a different file is a different action with a new key
     const fp = `doc-up|${body.title}|${category}|${body.expiresOn}|${body.notes}|${file.name}|${file.base64.length}`;
     void r
@@ -143,28 +149,35 @@ export function UploadForm({
         placeholder={file?.name}
         error={touched && !validDocTitle(shownTitle) ? t('dcm.badTitle') : null}
       />
-      <Chips
-        value={category}
-        label={t('documents.categoryFilter')}
-        onChange={setCategory}
-        options={DOC_CATEGORIES.map((c): [string, string] => [c, t(`documents.category.${c}`)])}
-      />
-      <Field
-        label={t('dcm.expiry')}
-        value={expiresOn}
-        onChange={setExpiresOn}
-        placeholder="YYYY-MM-DD"
-        error={touched && !validExpiry(expiresOn.trim()) ? t('dcm.badExpiry') : null}
-      />
-      <TextInput
-        value={notes}
-        onChangeText={setNotes}
-        accessibilityLabel={t('dcm.notes')}
-        placeholder={t('dcm.notes')}
-        style={k.input}
-        multiline
-        maxLength={1000}
-      />
+      {fc.wrap('category', t('documents.categoryFilter'), (label) => (
+        <Chips
+          value={category}
+          label={label}
+          onChange={setCategory}
+          options={DOC_CATEGORIES.map((c): [string, string] => [c, t(`documents.category.${c}`)])}
+        />
+      ))}
+      {fc.wrap('expiresOn', t('dcm.expiry'), (label) => (
+        <Field
+          label={label}
+          value={expiresOn}
+          onChange={setExpiresOn}
+          placeholder="YYYY-MM-DD"
+          error={touched && !validExpiry(expiresOn.trim()) ? t('dcm.badExpiry') : null}
+        />
+      ))}
+      {fc.wrap('notes', t('dcm.notes'), (label) => (
+        <TextInput
+          value={notes}
+          onChangeText={setNotes}
+          accessibilityLabel={label}
+          placeholder={label}
+          style={k.input}
+          multiline
+          maxLength={1000}
+        />
+      ))}
+      <Missing names={missing} />
       <Button label={t('dcm.upload')} disabled={r.busy} onPress={submit} />
       <Button kind="ghost" label={t('usr.cancel')} onPress={onCancel} />
     </Card>

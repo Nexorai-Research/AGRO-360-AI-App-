@@ -23,6 +23,7 @@ import {
   type FinancialYear,
 } from './api';
 import { nextDay, validReason, yearErrors } from './logic';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 type Ask =
   | { what: 'year'; year: FinancialYear }
@@ -45,6 +46,8 @@ export default function YearsScreen() {
   // web parity 16: the dates of the year being edited (declared here, before any early return)
   const [eStart, setEStart] = useState('');
   const [eEnd, setEEnd] = useState('');
+  const fc = useFieldRules(adding ? 'financial_years.create' : null);
+  const missing = fc.missing({ endDate: end }, { endDate: t('setup.years.end') });
   const ok = s.ready && s.can(SP.view);
 
   const years = useQuery({
@@ -78,8 +81,10 @@ export default function YearsScreen() {
   }
   function add() {
     setTried(true);
-    if (yearErrors(start, end).length > 0) return;
-    const body = end.trim() ? { startDate: start.trim(), endDate: end.trim() } : { startDate: start.trim() };
+    if (yearErrors(start, end).length > 0 || missing.length > 0) return;
+    const body = fc.strip(
+      end.trim() ? { startDate: start.trim(), endDate: end.trim() } : { startDate: start.trim() },
+    );
     void s.act(
       t('setup.years.created'),
       () => createYear(s.client!, body, key.keyFor(JSON.stringify(body))),
@@ -289,13 +294,16 @@ export default function YearsScreen() {
                 placeholder="YYYY-MM-DD"
                 error={tried && yearErrors(start, end).includes('start') ? t('setup.v.date') : null}
               />
-              <Field
-                label={t('setup.years.end')}
-                value={end}
-                onChange={setEnd}
-                placeholder="YYYY-MM-DD"
-                error={tried && yearErrors(start, end).includes('end') ? t('setup.v.endDate') : null}
-              />
+              {fc.wrap('endDate', t('setup.years.end'), (label) => (
+                <Field
+                  label={label}
+                  value={end}
+                  onChange={setEnd}
+                  placeholder="YYYY-MM-DD"
+                  error={tried && yearErrors(start, end).includes('end') ? t('setup.v.endDate') : null}
+                />
+              ))}
+              <Missing names={missing} />
               <View style={k.row}>
                 <Button label={t('setup.years.create')} disabled={s.busy} onPress={add} />
                 <Button kind="ghost" label={t('setup.cancel')} onPress={() => setAdding(false)} />

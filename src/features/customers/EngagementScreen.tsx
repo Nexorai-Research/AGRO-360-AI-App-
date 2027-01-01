@@ -87,6 +87,7 @@ function LoyaltyTab() {
             <>
               <Reveal label={t('cus.eng.addTier')}>
                 <FormCard
+                  screen="loyalty_tiers.create"
                   fields={[
                     { name: 'name', label: t('cus.eng.tierName') },
                     { name: 'rank', label: t('cus.eng.tierRank'), keyboard: 'number-pad' },
@@ -217,6 +218,7 @@ function ConsentTab() {
           {manage ? (
             <Reveal label={t('cus.eng.addPurpose')}>
               <FormCard
+                screen="consent_purposes.create"
                 fields={[
                   { name: 'code', label: t('cus.eng.purposeCode') },
                   { name: 'name', label: t('cus.eng.purposeName') },
@@ -335,6 +337,7 @@ function CalendarTab() {
             {can(CRMPERM.calendar) ? (
               <Reveal label={t('cus.eng.addEvent')}>
                 <FormCard
+                  screen="crm_events.create"
                   fields={[
                     { name: 'title', label: t('cus.eng.eventTitle') },
                     {
@@ -398,6 +401,7 @@ function GreetingsTab() {
       <Text style={kit.sub}>{t('cus.eng.greetingNote')}</Text>
       <Reveal label={t('cus.eng.addGreeting')}>
         <FormCard
+          screen="crm_greetings.create"
           fields={[
             { name: 'name', label: t('cus.eng.greetName') },
             {

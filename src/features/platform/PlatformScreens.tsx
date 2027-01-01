@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import type { ApiClient } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/ui/Button';
+import { CopyButton } from '@/ui/CopyButton';
 import { StateView } from '../stock/StateView';
 import { PLATFORM_ROLES, isPlatformUser } from './roles';
 import { StatePicker } from './StatePicker';
@@ -201,7 +202,7 @@ const Page = ({ title, hint, children }: { title: string; hint?: string; childre
 );
 
 // ---- the owner's login (phase 26) -------------------------------------------------------------------------------------------------
-/** The login id and the one-time password of a franchise owner. The web shows them once after creating or issuing; the phone offers Share instead of Copy. */
+/** The login id and the one-time password of a franchise owner, with Copy buttons like the web, and Share. */
 export function CredentialsCard({
   c,
   name,
@@ -224,8 +225,14 @@ export function CredentialsCard({
         <>
           <Text style={kit.sub}>{t('wp26.cred.intro', { name })}</Text>
           <Line label={t('wp26.cred.loginId')} value={c.loginId!} strong />
+          <CopyButton label={t('wp56.copy.loginId')} value={c.loginId!} />
           <Line label={t('wp26.cred.password')} value={c.temporaryPassword!} strong />
+          <CopyButton label={t('wp56.copy.password')} value={c.temporaryPassword!} />
           <Text style={kit.sub}>{t(again ? 'wp26.cred.againNote' : 'wp26.cred.onceNote')}</Text>
+          <CopyButton
+            label={t('wp56.copy.both')}
+            value={loginMessage(c.loginId!, c.temporaryPassword!)}
+          />
           <Button
             kind="ghost"
             label={t('wp26.cred.share')}

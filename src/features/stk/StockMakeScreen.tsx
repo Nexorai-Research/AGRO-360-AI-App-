@@ -20,6 +20,7 @@ import {
   validDay,
   type PickedProduct,
 } from './kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { bomOk, isQty, type Bom, type Conversion, type Material, type Run } from './stock-make';
 
 type Tab = 'convert' | 'recipes' | 'produce';
@@ -48,6 +49,9 @@ function Convert() {
   const [to, setTo] = useState<PickedProduct | null>(null);
   const [toQty, setToQty] = useState('');
   const [toBatch, setToBatch] = useState('');
+  const [memo, setMemo] = useState('');
+  const fc = useFieldRules(can('inventory.adjust.create') ? 'unit_conversions.create' : null);
+  const missing = fc.missing({ memo }, { memo: t('wp56.field.memo') });
   const batches = useQuery({
     queryKey: ['stk', userId, 'make-batches'],
     queryFn: ({ signal }) => fetchBatches(client!, signal),
@@ -74,14 +78,18 @@ function Convert() {
           <ProductPick label={t('wp45.to')} value={to} onPick={setTo} />
           <Field label={t('wp45.toQty')} value={toQty} onChange={setToQty} keyboard="decimal-pad" />
           <Field label={t('wp45.toBatch')} value={toBatch} onChange={setToBatch} />
+          {fc.wrap('memo', t('wp56.field.memo'), (label) => (
+            <Field label={label} value={memo} onChange={setMemo} />
+          ))}
+          <Missing names={missing} />
           <Msgs w={w} />
           <Btn
             label={t('wp45.convert')}
-            disabled={w.busy || !ok}
+            disabled={w.busy || !ok || missing.length > 0}
             onPress={() =>
               void w.post(
                 '/inventory/conversions',
-                {
+                fc.strip({
                   warehouseId: warehouse,
                   fromSkuId: from!.id,
                   ...(batch ? { fromBatchId: batch } : {}),
@@ -89,9 +97,10 @@ function Convert() {
                   toSkuId: to!.id,
                   toQty: toQty.trim(),
                   ...(blank(toBatch) ? { toBatchNo: toBatch.trim() } : {}),
-                },
+                  ...(memo.trim() ? { memo: memo.trim() } : {}),
+                }),
                 t('wp45.converted'),
-                { after: () => (setFromQty(''), setToQty(''), setToBatch(''), setBatch('')) },
+                { after: () => (setFromQty(''), setToQty(''), setToBatch(''), setBatch(''), setMemo('')) },
               )
             }
           />

@@ -20,6 +20,7 @@ import {
   type TaxKind,
 } from './api';
 import { buildRate, rateErrors, validDate, validHsn, type RateForm } from './logic';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 const emptyRate = (): RateForm => ({
   code: '',
@@ -55,6 +56,7 @@ export default function TaxScreen() {
     enabled: ok,
     retry: retryNetworkOnce,
   });
+  const fc = useFieldRules(mode === 'rate' ? 'tax_rates.create' : null);
   const cfg = useQuery({
     queryKey: skey(s.userId, 'taxcfg'),
     queryFn: ({ signal }) => fetchTaxSetting(s.client!, signal),
@@ -63,6 +65,7 @@ export default function TaxScreen() {
   });
   if (!s.can(SP.view)) return <StateView state="denied" message={t('setup.denied')} />;
   const manage = s.can(SP.tax);
+  const missing = fc.missing({ reason: rate.reason }, { reason: t('setup.tax.reasonOpt') });
 
   function close() {
     setMode(null);
@@ -73,8 +76,8 @@ export default function TaxScreen() {
   const bad = (e: string) => (tried && rErr.includes(e as never) ? t(`setup.tax.v.${e}`) : null);
   function saveRate() {
     setTried(true);
-    if (rateErrors(rate).length > 0) return;
-    const body = buildRate(rate);
+    if (rateErrors(rate).length > 0 || missing.length > 0) return;
+    const body = fc.strip(buildRate(rate));
     void s.act(
       t('setup.tax.rateAdded'),
       () => addTaxRate(s.client!, body, key.keyFor(`r|${JSON.stringify(body)}`)),
@@ -232,12 +235,15 @@ export default function TaxScreen() {
             placeholder="YYYY-MM-DD"
             error={bad('date')}
           />
-          <Field
-            label={t('setup.tax.reasonOpt')}
-            value={rate.reason}
-            onChange={(v) => setRate({ ...rate, reason: v })}
-            error={bad('reason')}
-          />
+          {fc.wrap('reason', t('setup.tax.reasonOpt'), (label) => (
+            <Field
+              label={label}
+              value={rate.reason}
+              onChange={(v) => setRate({ ...rate, reason: v })}
+              error={bad('reason')}
+            />
+          ))}
+          <Missing names={missing} />
           <View style={k.row}>
             <Button label={t('setup.save')} disabled={s.busy} onPress={saveRate} />
             <Button kind="ghost" label={t('setup.cancel')} onPress={close} />

@@ -89,6 +89,24 @@ export const fetchBarcodes = (c: ApiClient, id: string, signal?: AbortSignal) =>
 export const fetchPrices = (c: ApiClient, id: string, signal?: AbortSignal) =>
   items<PriceRow>(c.get(`/products/${id}/prices`, { signal }));
 
+/** GET /hsn/suggest (web: New product): from the typed name and the category. Read only; the person checks it before saving. */
+export interface HsnSuggestion {
+  hsn: string | null;
+  label: string;
+  basis: string;
+  taxCode: string;
+  taxNote: string;
+  inLibrary: boolean;
+  taxKnown: boolean;
+}
+export const suggestHsn = async (c: ApiClient, name: string, categoryId: string, signal?: AbortSignal) =>
+  (
+    await c.get<{ suggestion: HsnSuggestion | null }>('/hsn/suggest', {
+      query: { name: name || undefined, categoryId: categoryId || undefined },
+      signal,
+    })
+  ).suggestion;
+
 export const createProduct = (c: ApiClient, body: Record<string, unknown>, idempotencyKey: string) =>
   c.post<Product>('/products', { body, idempotencyKey });
 export const updateProduct = (

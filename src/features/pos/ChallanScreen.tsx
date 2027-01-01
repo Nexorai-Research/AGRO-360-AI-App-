@@ -18,6 +18,7 @@ import {
   reasonOk,
   type NewChallan,
 } from './challans';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 const empty: NewChallan = { sourceId: '', vehicleNo: '', driverName: '', transporter: '', note: '' };
 
@@ -31,6 +32,11 @@ export default function ChallanScreen() {
   const [open, setOpen] = useState<{ id: string; what: 'deliver' | 'return' | 'cancel' } | null>(null);
   const [text, setText] = useState('');
   const work = s.can('sales.pos.use');
+  const fc = useFieldRules(adding ? 'gate_passes.create' : null);
+  const missing = fc.missing(
+    { driverName: form.driverName, transporter: form.transporter, note: form.note },
+    { driverName: t('wp52.challan.driver'), transporter: t('wp52.challan.transporter'), note: t('wp52.challan.note') },
+  );
 
   const list = useQuery({
     queryKey: ['sal', s.userId, 'challans'],
@@ -58,7 +64,8 @@ export default function ChallanScreen() {
     setText('');
     setOpen({ id, what });
   }
-  const body = challanBody(form);
+  const made = challanBody(form);
+  const body = made ? fc.strip(made) : made;
   const set = (f: keyof NewChallan) => (v: string) => setForm((x) => ({ ...x, [f]: v }));
 
   return (
@@ -81,12 +88,19 @@ export default function ChallanScreen() {
             />
           </Gate>
           <Field label={t('wp52.challan.vehicle')} value={form.vehicleNo} onChange={set('vehicleNo')} />
-          <Field label={t('wp52.challan.driver')} value={form.driverName} onChange={set('driverName')} />
-          <Field label={t('wp52.challan.transporter')} value={form.transporter} onChange={set('transporter')} />
-          <Field label={t('wp52.challan.note')} value={form.note} onChange={set('note')} />
+          {fc.wrap('driverName', t('wp52.challan.driver'), (label) => (
+            <Field label={label} value={form.driverName} onChange={set('driverName')} />
+          ))}
+          {fc.wrap('transporter', t('wp52.challan.transporter'), (label) => (
+            <Field label={label} value={form.transporter} onChange={set('transporter')} />
+          ))}
+          {fc.wrap('note', t('wp52.challan.note'), (label) => (
+            <Field label={label} value={form.note} onChange={set('note')} />
+          ))}
+          <Missing names={missing} />
           <Button
             label={t('wp52.challan.make')}
-            disabled={s.busy || !body}
+            disabled={s.busy || !body || missing.length > 0}
             onPress={() => send(t('wp52.challan.made'), '/sales/challans', body!)}
           />
         </View>

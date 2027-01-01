@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { Chips, Field, kit } from '@/ui/kit';
 import { IRRIGATION_SOURCES } from './farm-api';
 import { AREA_UNITS, SEASONS, fetchCrops } from './plans-api';
+import { useFieldRules } from '../adm/fieldcfg';
 
 // Web parity phase 22 (pages/customers.js, "New customer: land & farm"): the land of a new customer is entered with the registration,
 // so the profile opens with its acreage. It is saved right after the customer is created; a failure there never undoes the
@@ -96,6 +97,8 @@ export function RegisterLandFields({
     staleTime: 5 * 60_000,
   });
   const set = (k: keyof LandDraft) => (v: string) => onChange({ ...value, [k]: v });
+  // a hidden or switched-off irrigation box is not asked here either, so the plot is saved without it
+  const fc = useFieldRules('plots.create');
   const err = landError(value);
   return (
     <View style={{ gap: 8 }}>
@@ -115,15 +118,17 @@ export function RegisterLandFields({
         onChange={set('areaUnit')}
       />
       <Field label={t('wp22.plotName')} value={value.plotName} onChange={set('plotName')} />
-      <Chips
-        label={t('wp22.irrigation')}
-        options={[
-          { id: '', label: '-' },
-          ...IRRIGATION_SOURCES.map((x) => ({ id: x as string, label: x.toLowerCase().replace('_', ' ') })),
-        ]}
-        value={value.irrigationSource}
-        onChange={set('irrigationSource')}
-      />
+      {fc.wrap('irrigationSource', t('wp22.irrigation'), (label) => (
+        <Chips
+          label={label}
+          options={[
+            { id: '', label: '-' },
+            ...IRRIGATION_SOURCES.map((x) => ({ id: x as string, label: x.toLowerCase().replace('_', ' ') })),
+          ]}
+          value={value.irrigationSource}
+          onChange={set('irrigationSource')}
+        />
+      ))}
       {(crops.data ?? []).length > 0 ? (
         <>
           <Chips

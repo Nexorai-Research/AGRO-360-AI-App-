@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthProvider';
 import { useImpersonation } from '@/auth/impersonation';
 import { Button } from '@/ui/Button';
+import { CopyButton } from '@/ui/CopyButton';
 import { ConfirmBox } from '@/ui/ConfirmBox';
 import { Field } from '@/ui/kit';
 import { StateView } from '../stock/StateView';
@@ -283,13 +284,16 @@ export default function CredentialsScreen() {
                   onPress={() => void reveal([u])}
                 />
               ) : (
-                <Button
-                  kind="ghost"
-                  label={t('wp47.hide')}
-                  onPress={() =>
-                    setShown((v) => Object.fromEntries(Object.entries(v).filter(([id]) => id !== u.id)))
-                  }
-                />
+                <>
+                  <CopyButton label={t('wp56.copy.password')} value={shown[u.id]!} />
+                  <Button
+                    kind="ghost"
+                    label={t('wp47.hide')}
+                    onPress={() =>
+                      setShown((v) => Object.fromEntries(Object.entries(v).filter(([id]) => id !== u.id)))
+                    }
+                  />
+                </>
               )
             ) : null}
             <Button kind="ghost" label={t('wp47.details')} onPress={() => toggle(u.id, 'details')} />

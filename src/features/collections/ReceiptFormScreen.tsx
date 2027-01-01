@@ -33,6 +33,7 @@ import {
   type ReceiptDraft,
 } from './receipt';
 import { humanCode } from '@/format';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 const isNetwork = (e: unknown) => e instanceof ApiError && e.code === 'NETWORK';
 
@@ -98,6 +99,8 @@ export default function ReceiptFormScreen() {
   const sending = useRef(false);
 
   const q = useDebounced(search.trim(), 300);
+  const fc = useFieldRules(allowed ? 'receipts.create' : null);
+  const missing = fc.missing({ reference: draft.reference }, { reference: t('collections.receipt.reference') });
   const ready = client !== null && me !== null && allowed;
 
   const modes = useQuery({
@@ -147,12 +150,12 @@ export default function ReceiptFormScreen() {
     if (sending.current || !client) return;
     const errs = validateDraft(effective);
     setErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0 || missing.length > 0) return;
     sending.current = true;
     setBusy(true);
     setFailure(null);
     setLostAnswer(false);
-    const body = toBody(effective, receiptDate.current);
+    const body = fc.strip(toBody(effective, receiptDate.current));
     const key = keeper.current.keyFor(body);
     try {
       const r = await postReceipt(client, body, key);
@@ -349,14 +352,19 @@ export default function ReceiptFormScreen() {
       />
       {err('amount')}
 
-      <Text style={s.label}>{t('collections.receipt.reference')}</Text>
-      <TextInput
-        value={draft.reference}
-        onChangeText={(v) => set('reference', v)}
-        accessibilityLabel={t('collections.receipt.reference')}
-        autoCorrect={false}
-        style={s.input}
-      />
+      {fc.wrap('reference', t('collections.receipt.reference'), (label) => (
+        <>
+          <Text style={s.label}>{label}</Text>
+          <TextInput
+            value={draft.reference}
+            onChangeText={(v) => set('reference', v)}
+            accessibilityLabel={label}
+            autoCorrect={false}
+            style={s.input}
+          />
+        </>
+      ))}
+      <Missing names={missing} />
 
       {draft.modeCode === 'CHEQUE' ? (
         <>

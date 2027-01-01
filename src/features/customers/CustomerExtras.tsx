@@ -49,6 +49,7 @@ import {
   type ApplicationForm,
   type GuarantorForm,
 } from './extras-api';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 type P = { customerId: string; open: boolean };
 const dayOf = (iso: string) => iso.slice(0, 10);
@@ -106,13 +107,18 @@ function Inputs({ customerId, open }: P) {
   const [tried, setTried] = useState(false);
   const { sal, q } = usePanel(open, 'x-apps', customerId, (c, sig) => fetchApplications(c, customerId, sig));
   const can = sal.can(XPERM.applications);
+  const fc = useFieldRules(adding ? 'crop_applications.create' : null);
+  const missing = fc.missing(
+    { batchNo: f.batchNo, method: f.method },
+    { batchNo: t('wp1.inputs.batch'), method: t('wp1.inputs.method') },
+  );
   const errs = applicationErrors(f);
   const bad = (e: string) => (tried && errs.includes(e as never) ? t(`wp1.inputs.v.${e}`) : null);
   const close = () => (setAdding(false), setTried(false), key.reset());
   function save() {
     setTried(true);
-    if (applicationErrors(f).length > 0) return;
-    const body = applicationBody(f);
+    if (applicationErrors(f).length > 0 || missing.length > 0) return;
+    const body = fc.strip(applicationBody(f));
     void sal.act(
       t('wp1.inputs.saved'),
       () => postApplication(sal.client!, customerId, body, key.keyFor(JSON.stringify(body))),
@@ -135,12 +141,9 @@ function Inputs({ customerId, open }: P) {
             onChange={set('productName')}
             error={bad('product')}
           />
-          <Field
-            label={t('wp1.inputs.batch')}
-            value={f.batchNo}
-            onChange={set('batchNo')}
-            error={bad('batch')}
-          />
+          {fc.wrap('batchNo', t('wp1.inputs.batch'), (label) => (
+            <Field label={label} value={f.batchNo} onChange={set('batchNo')} error={bad('batch')} />
+          ))}
           <Field
             label={t('wp1.inputs.qty')}
             value={f.qty}
@@ -156,18 +159,16 @@ function Inputs({ customerId, open }: P) {
             placeholder="YYYY-MM-DD"
             error={bad('date')}
           />
-          <Field
-            label={t('wp1.inputs.method')}
-            value={f.method}
-            onChange={set('method')}
-            error={bad('method')}
-          />
+          {fc.wrap('method', t('wp1.inputs.method'), (label) => (
+            <Field label={label} value={f.method} onChange={set('method')} error={bad('method')} />
+          ))}
           <Field
             label={t('wp1.inputs.check')}
             value={f.regulatedCheck}
             onChange={set('regulatedCheck')}
             error={bad('check')}
           />
+          <Missing names={missing} />
           <View style={s.row}>
             <Button label={t('customers.plans.save')} disabled={sal.busy} onPress={save} />
             <Button kind="ghost" label={t('customers.plans.cancel')} onPress={close} />
@@ -235,6 +236,11 @@ function Documents({ customerId, open }: P) {
   const [confirm, setConfirm] = useState<string | null>(null);
   const { sal, q } = usePanel(open, 'x-docs', customerId, (c, sig) => fetchDocuments(c, customerId, sig));
   const can = sal.can(XPERM.kyc);
+  const fc = useFieldRules(adding ? 'customer_documents.create' : null);
+  const missing = fc.missing(
+    { number: f.number, expiresOn: f.expiresOn },
+    { number: t('wp1.docs.number'), expiresOn: t('wp1.docs.expires') },
+  );
   const close = () => (setAdding(false), setFile(null), setFileErr(null), key.reset());
   async function pick() {
     setFileErr(null);
@@ -250,7 +256,8 @@ function Documents({ customerId, open }: P) {
   function upload() {
     if (!file) return setFileErr(t('wp1.docs.chooseFile'));
     if (f.expiresOn.trim() !== '' && !realDay(f.expiresOn)) return setFileErr(t('wp1.docs.badDate'));
-    const body = documentBody(f, file);
+    if (missing.length > 0) return;
+    const body = fc.strip(documentBody(f, file));
     void sal.act(
       t('wp1.docs.uploaded'),
       () =>
@@ -288,13 +295,18 @@ function Documents({ customerId, open }: P) {
             value={f.docType}
             onChange={(v) => setF({ ...f, docType: v })}
           />
-          <Field label={t('wp1.docs.number')} value={f.number} onChange={(v) => setF({ ...f, number: v })} />
-          <Field
-            label={t('wp1.docs.expires')}
-            value={f.expiresOn}
-            onChange={(v) => setF({ ...f, expiresOn: v })}
-            placeholder="YYYY-MM-DD"
-          />
+          {fc.wrap('number', t('wp1.docs.number'), (label) => (
+            <Field label={label} value={f.number} onChange={(v) => setF({ ...f, number: v })} />
+          ))}
+          {fc.wrap('expiresOn', t('wp1.docs.expires'), (label) => (
+            <Field
+              label={label}
+              value={f.expiresOn}
+              onChange={(v) => setF({ ...f, expiresOn: v })}
+              placeholder="YYYY-MM-DD"
+            />
+          ))}
+          <Missing names={missing} />
           <Button kind="ghost" label={file ? file.name : t('wp1.docs.pick')} onPress={() => void pick()} />
           {fileErr ? <Text style={s.err}>{fileErr}</Text> : null}
           <View style={s.row}>

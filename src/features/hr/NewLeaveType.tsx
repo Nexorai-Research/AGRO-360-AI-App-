@@ -8,6 +8,7 @@ import { Button } from '@/ui/Button';
 import { Check } from '@/ui/kit';
 import { HR_PERM } from './api';
 import { Card, Field, Notice, kit, useAction, useActionKey, useCan } from './kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 // Web parity 9a.3 (apps/web/src/pages/hr.js leaveTab "New leave type"); rules from modules/hr/src/application/leave.ts.
 export interface LeaveTypeForm {
@@ -47,6 +48,7 @@ export function NewLeaveType() {
   const act = useAction(keys);
   const [f, setF] = useState<LeaveTypeForm | null>(null);
   const [tried, setTried] = useState(false);
+  const fc = useFieldRules(f ? 'leave_types.create' : null);
   if (!can(HR_PERM.leaveApprove)) return null;
   if (!f)
     return (
@@ -83,11 +85,21 @@ export function NewLeaveType() {
         keyboard="decimal-pad"
         error={bad('quota')}
       />
-      <Check label={t('wp9.lt.paid')} value={f.paid} onChange={(paid) => setF({ ...f, paid })} />
-      <Check
-        label={t('wp9.lt.carry')}
-        value={f.carryForward}
-        onChange={(carryForward) => setF({ ...f, carryForward })}
+      {fc.wrap('paid', t('wp9.lt.paid'), (label) => (
+        <Check label={label} value={f.paid} onChange={(paid) => setF({ ...f, paid })} />
+      ))}
+      {fc.wrap('carryForward', t('wp9.lt.carry'), (label) => (
+        <Check
+          label={label}
+          value={f.carryForward}
+          onChange={(carryForward) => setF({ ...f, carryForward })}
+        />
+      ))}
+      <Missing
+        names={fc.missing(
+          { paid: f.paid, carryForward: f.carryForward },
+          { paid: t('wp9.lt.paid'), carryForward: t('wp9.lt.carry') },
+        )}
       />
       {act.failure ? <Notice tone="error" text={act.failure} /> : null}
       <View style={kit.row}>
@@ -96,8 +108,12 @@ export function NewLeaveType() {
           disabled={act.busy}
           onPress={() => {
             setTried(true);
-            if (errs.length > 0) return;
-            const body = leaveTypeBody(f);
+            const missing = fc.missing(
+              { paid: f.paid, carryForward: f.carryForward },
+              { paid: t('wp9.lt.paid'), carryForward: t('wp9.lt.carry') },
+            );
+            if (errs.length > 0 || missing.length > 0) return;
+            const body = fc.strip(leaveTypeBody(f));
             void act.run(
               () => createLeaveType(client!, body, keys.keyFor(JSON.stringify(body))),
               t('wp9.lt.saved'),

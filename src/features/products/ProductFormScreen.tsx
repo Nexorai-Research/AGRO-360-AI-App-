@@ -21,6 +21,7 @@ import {
   updateProduct,
 } from './api';
 import { draftOf, emptyDraft, toBody, validateDraft, type DraftErrors, type ProductDraft } from './logic';
+import { useHsnSuggestion } from './useHsnSuggestion';
 
 /** Waits for the product when editing, then mounts the form with it as the starting values (no state set during render). */
 export default function ProductFormScreen() {
@@ -61,14 +62,25 @@ function ProductForm({ product }: { product: Product | null }) {
   const [saved, setSaved] = useState<string | null>(null);
 
   const fc = useFieldRules(creating ? 'products.create' : 'products.edit');
+  // HSN code and tax category are suggested on the Add form until the person types their own.
+  const [typed, setTyped] = useState({ hsn: false, tax: false });
+  const [confirmed, setConfirmed] = useState<boolean | null>(null);
+  const free = (f: string) => fc.shown(f) && !fc.off(f);
+  const tip = useHsnSuggestion(d.name, d.categoryId, creating && ready && can(PERM.view) && free('hsnCode'));
+  const hsnCode = typed.hsn || !free('hsnCode') ? d.hsnCode : (tip?.hsn ?? '');
+  const taxCode = typed.tax || !free('taxCode') ? d.taxCode : tip?.taxKnown ? tip.taxCode : '';
+  // a code the franchise has not mapped yet needs the confirmation box; a suggested one comes ticked, as on the web
+  const suggested = !!tip?.hsn && hsnCode.trim() === tip.hsn;
+  const needsConfirm = creating && hsnCode.trim() !== '' && !(suggested && tip.inLibrary);
+  const hsnConfirmed = needsConfirm && (confirmed ?? suggested);
   // Price and tax fields are only on the Add form of the app (they are changed on the product page), so only there are they asked for.
   const missing = fc.missing(
     {
       brandId: d.brandId,
       ...(creating
         ? {
-            hsnCode: d.hsnCode,
-            taxCode: d.taxCode,
+            hsnCode,
+            taxCode,
             mrp: d.mrp,
             ...(canCost ? { purchasePrice: d.purchasePrice } : {}),
           }
@@ -126,13 +138,15 @@ function ProductForm({ product }: { product: Product | null }) {
 
   async function save(confirmDuplicate = false) {
     if (busy || !client) return;
-    const e = validateDraft(d, creating, canCost);
+    const draft = creating ? { ...d, hsnCode, taxCode } : d;
+    const e = validateDraft(draft, creating, canCost);
     setErrors(e);
     if (Object.keys(e).length > 0 || missing.length > 0) return;
     setBusy(true);
     setFailure(null);
     const body = {
-      ...fc.strip(toBody(d, creating, canCost)),
+      ...fc.strip(toBody(draft, creating, canCost)),
+      ...(hsnConfirmed ? { hsnConfirmed: true } : {}),
       ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
     };
     try {
@@ -203,11 +217,40 @@ function ProductForm({ product }: { product: Product | null }) {
             placeholder={t('products.codeHint')}
           />
           {fc.wrap('hsnCode', 'HSN', (label) => (
-            <Field label={label} value={d.hsnCode} onChange={(v) => set('hsnCode', v)} />
+            <Field
+              label={label}
+              value={hsnCode}
+              onChange={(v) => {
+                setTyped((x) => ({ ...x, hsn: true }));
+                setConfirmed(null);
+                set('hsnCode', v);
+              }}
+            />
           ))}
+          {!typed.hsn && tip?.hsn && free('hsnCode') ? (
+            <Text style={kit.sub}>
+              {t(tip.basis === 'NAME' ? 'wp56.hsn.fromName' : 'wp56.hsn.fromCategory', {
+                hsn: tip.hsn,
+                label: tip.label,
+              })}
+            </Text>
+          ) : null}
+          {needsConfirm && free('hsnCode') ? (
+            <Check label={t('wp56.hsn.confirm')} value={hsnConfirmed} onChange={setConfirmed} />
+          ) : null}
           {fc.wrap('taxCode', t('products.taxCode'), (label) => (
-            <Field label={label} value={d.taxCode} onChange={(v) => set('taxCode', v)} />
+            <Field
+              label={label}
+              value={taxCode}
+              onChange={(v) => {
+                setTyped((x) => ({ ...x, tax: true }));
+                set('taxCode', v);
+              }}
+            />
           ))}
+          {!typed.tax && tip && free('taxCode') ? (
+            <Text style={kit.sub}>{t('wp56.hsn.taxNote', { note: tip.taxNote })}</Text>
+          ) : null}
           {fc.wrap('mrp', 'MRP', (label) => (
             <Field
               label={label}
