@@ -200,7 +200,7 @@ export function CategoriesScreen() {
   );
 }
 
-// ---- Brands and manufacturers: GET/POST /brands, PATCH /brands/:id, GET/POST /manufacturers (product.brand.manage). A possible duplicate asks first.
+// ---- Brands and manufacturers: GET/POST /brands, PATCH /brands/:id, GET/POST /manufacturers (product.brand.create|update, product.manufacturer.create|update|delete). A possible duplicate asks first.
 interface Brand {
   id: string;
   name: string;
@@ -332,9 +332,11 @@ function MakerForm({ m, onDone }: { m?: Maker; onDone: () => void }) {
   );
 }
 
-/** The makers, with Edit and Delete (product.brand.manage). A maker that brands use cannot be deleted, like the web. */
-function MakersList({ makers, manage }: { makers: Maker[]; manage: boolean }) {
-  const { t } = useStk();
+/** The makers, with Edit (product.manufacturer.update) and Delete (product.manufacturer.delete). A maker that brands use cannot be deleted, like the web. */
+function MakersList({ makers }: { makers: Maker[] }) {
+  const { t, can } = useStk();
+  const canEdit = can('product.manufacturer.update');
+  const canDelete = can('product.manufacturer.delete');
   const w = useWrite();
   const [edit, setEdit] = useState<Maker | null>(null);
   const [del, setDel] = useState<Maker | null>(null);
@@ -350,22 +352,26 @@ function MakersList({ makers, manage }: { makers: Maker[]; manage: boolean }) {
                 <Card key={x.id}>
                   <Text style={kit.name}>{x.name}</Text>
                   <Text style={kit.sub}>{[x.registrationNo, x.phone].filter(Boolean).join(' · ')}</Text>
-                  {manage ? (
+                  {canEdit || canDelete ? (
                     <View style={kit.row}>
-                      <Btn
-                        kind="ghost"
-                        label={t('wp29.editMaker', { name: x.name })}
-                        onPress={() => (setDel(null), setEdit(edit?.id === x.id ? null : x))}
-                      />
-                      <Btn
-                        kind="ghost"
-                        label={t('wp29.deleteMaker', { name: x.name })}
-                        disabled={used || w.busy}
-                        onPress={() => (setEdit(null), setDel(x))}
-                      />
+                      {canEdit ? (
+                        <Btn
+                          kind="ghost"
+                          label={t('wp29.editMaker', { name: x.name })}
+                          onPress={() => (setDel(null), setEdit(edit?.id === x.id ? null : x))}
+                        />
+                      ) : null}
+                      {canDelete ? (
+                        <Btn
+                          kind="ghost"
+                          label={t('wp29.deleteMaker', { name: x.name })}
+                          disabled={used || w.busy}
+                          onPress={() => (setEdit(null), setDel(x))}
+                        />
+                      ) : null}
                     </View>
                   ) : null}
-                  {manage && used ? <Text style={kit.sub}>{t('wp29.makerUsed')}</Text> : null}
+                  {canDelete && used ? <Text style={kit.sub}>{t('wp29.makerUsed')}</Text> : null}
                   {edit?.id === x.id ? <MakerForm key={x.id} m={x} onDone={() => setEdit(null)} /> : null}
                   {del?.id === x.id ? (
                     <ConfirmBox
@@ -395,17 +401,23 @@ function MakersList({ makers, manage }: { makers: Maker[]; manage: boolean }) {
 export function BrandsScreen() {
   const { t, can } = useStk();
   const [form, setForm] = useState<Brand | 'new' | 'maker' | null>(null);
-  const manage = can('product.brand.manage');
+  const addBrand = can('product.brand.create');
+  const editBrand = can('product.brand.update');
+  const addMaker = can('product.manufacturer.create');
   return (
     <Page title={t('stkBrand.title')} allowed={can('product.view')}>
-      {manage ? (
+      {addBrand || addMaker ? (
         <View style={kit.row}>
-          <Btn label={t('stkBrand.add')} onPress={() => setForm(form === 'new' ? null : 'new')} />
-          <Btn
-            kind="ghost"
-            label={t('stkBrand.addMaker')}
-            onPress={() => setForm(form === 'maker' ? null : 'maker')}
-          />
+          {addBrand ? (
+            <Btn label={t('stkBrand.add')} onPress={() => setForm(form === 'new' ? null : 'new')} />
+          ) : null}
+          {addMaker ? (
+            <Btn
+              kind="ghost"
+              label={t('stkBrand.addMaker')}
+              onPress={() => setForm(form === 'maker' ? null : 'maker')}
+            />
+          ) : null}
         </View>
       ) : null}
       <Read<{ items: Maker[] }> path="/manufacturers">
@@ -433,7 +445,7 @@ export function BrandsScreen() {
                           .filter(Boolean)
                           .join(' · ')}
                       </Text>
-                      {manage ? (
+                      {editBrand ? (
                         <Btn
                           kind="ghost"
                           label={t('stkBrand.edit', { name: x.name })}
@@ -446,7 +458,7 @@ export function BrandsScreen() {
               )}
             </Read>
             <Text style={kit.name}>{t('stkBrand.makers')}</Text>
-            <MakersList makers={m.items} manage={manage} />
+            <MakersList makers={m.items} />
           </>
         )}
       </Read>

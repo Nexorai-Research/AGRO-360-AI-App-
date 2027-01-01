@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -16,7 +17,7 @@ export default function ComplaintsScreen() {
   const { me, client } = useAuth();
   const userId = me?.userId ?? '';
   const can = (p: string) => me?.permissions === undefined || me.permissions.includes(p);
-  const ready = client !== null && me !== null && can(PERM.view);
+  const ready = client !== null && me !== null && can(PERM.page);
   const [filter, setFilter] = useState<'open' | 'all'>('open');
   const [text, setText] = useState('');
 
@@ -27,7 +28,7 @@ export default function ComplaintsScreen() {
     retry: retryNetworkOnce,
   });
 
-  if (!can(PERM.view)) return <StateView state="denied" message={t('complaints.denied')} />;
+  if (!can(PERM.page)) return <StateView state="denied" message={t('complaints.denied')} />;
 
   return (
     <ScrollView
@@ -36,6 +37,7 @@ export default function ComplaintsScreen() {
       refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}
     >
       <Text style={k.title}>{t('complaints.title')}</Text>
+      <FilterBox active={filter !== 'open'}>
       <Chips
         options={[
           { value: 'open', label: t('complaints.filterOpen') },
@@ -44,6 +46,7 @@ export default function ComplaintsScreen() {
         value={filter}
         onChange={(v) => setFilter(v as 'open' | 'all')}
       />
+      </FilterBox>
       <TextInput
         value={text}
         onChangeText={setText}

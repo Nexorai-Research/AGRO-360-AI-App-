@@ -1,5 +1,6 @@
+import { PaymentReminders } from '../collections/PaymentReminders';
 import { useRef, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -19,8 +20,12 @@ import { newId } from '@/device';
 import { dec, formatINR } from '@/money';
 import { Button } from '@/ui/Button';
 import { colors, radius, lineStrong, surface } from '@/ui/theme';
+import { Chips } from '@/ui/kit';
 import { StateView } from '../stock/StateView';
 import { printInvoice, shareInvoicePdf } from './print';
+import { InvoiceDocs } from './InvoiceDocs';
+import InvoiceBoard from './InvoiceBoard';
+import { MIN_REASON } from './counter-api';
 import { todayIST } from '../collections/receipt';
 import { fetchPayModes } from './api';
 import { ListFilters } from '../lists/ListFilters';
@@ -62,8 +67,12 @@ export default function InvoicesScreen() {
     paidBy: ['CASH', 'DIGITAL', 'CREDIT'].includes(String(params.paidBy)) ? String(params.paidBy) : '',
     q: typeof params.q === 'string' ? params.q : '',
   }));
+  // the board view (web parity 55); a bill picked on it is shown in the list, where the actions are, even when it is older than the list
+  const [view, setView] = useState<'list' | 'board'>('list');
+  const [picked, setPicked] = useState<InvoiceRow | null>(null);
+  const [docsId, setDocsId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [mode, setMode] = useState<'return' | 'cancel' | null>(null);
+  const [mode, setMode] = useState<'return' | 'cancel' | 'edit' | null>(null);
   const [detail, setDetail] = useState<InvoiceDetail | null>(null);
   const [lineId, setLineId] = useState('');
   const [qty, setQty] = useState('');
@@ -93,7 +102,7 @@ export default function InvoicesScreen() {
     staleTime: 5 * 60_000,
   });
 
-  async function open(i: InvoiceRow, m: 'return' | 'cancel') {
+  async function open(i: InvoiceRow, m: 'return' | 'cancel' | 'edit') {
     setFailure(null);
     setMsg(null);
     setOpenId(i.id);
@@ -161,7 +170,9 @@ export default function InvoicesScreen() {
     }
   }
 
-  const shown = filterRows(list.data ?? [], filter, {
+  const known = list.data ?? [];
+  const rows = picked && !known.some((i) => i.id === picked.id) ? [picked, ...known] : known;
+  const shown = filterRows(rows, filter, {
     text: (i) => `${i.number} ${i.customerName ?? ''} ${i.total} ${i.status}`,
     status: (i) => i.status,
     date: (i) => i.invoiceDate,
@@ -184,9 +195,37 @@ export default function InvoicesScreen() {
     );
   }
 
+  const views = (
+    <Chips
+      label={t('wp55.board.view')}
+      options={[
+        { id: 'list' as const, label: t('wp55.board.viewList') },
+        { id: 'board' as const, label: t('wp55.board.viewBoard') },
+      ]}
+      value={view}
+      onChange={setView}
+    />
+  );
+  if (view === 'board')
+    return (
+      <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+        <Text style={s.title}>{t('invoices.title')}</Text>
+        {views}
+        <InvoiceBoard
+          onOpen={(bill) => {
+            setPicked(bill);
+            setFilter({ ...emptyFilter(), q: bill.number });
+            setView('list');
+          }}
+        />
+      </ScrollView>
+    );
+
   return (
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
       <Text style={s.title}>{t('invoices.title')}</Text>
+      {views}
+      <PaymentReminders />
       {msg ? (
         <Text style={s.ok} accessibilityRole="alert">
           {msg}
@@ -206,7 +245,7 @@ export default function InvoicesScreen() {
         paidBy
       />
       {(list.data ?? []).length === 0 ? <Text style={s.sub}>{t('invoices.empty')}</Text> : null}
-      {(list.data ?? []).length > 0 && shown.length === 0 ? (
+      {rows.length > 0 && shown.length === 0 ? (
         <Text style={s.sub}>{t('wp31.noMatch')}</Text>
       ) : null}
       {shown.map((i) => (
@@ -239,7 +278,17 @@ export default function InvoicesScreen() {
             {can(PERM2.cancel) && i.status === 'FINALIZED' ? (
               <Button kind="ghost" label={t('invoices.cancel')} onPress={() => void open(i, 'cancel')} />
             ) : null}
+            {can(PERM2.pos) && can(PERM2.cancel) && i.status === 'FINALIZED' ? (
+              <Button kind="ghost" label={t('wp48.editBill')} onPress={() => void open(i, 'edit')} />
+            ) : null}
           </View>
+          {can(PERM2.print) && i.status === 'FINALIZED' ? (
+            docsId === i.id ? (
+              <InvoiceDocs id={i.id} number={i.number} />
+            ) : (
+              <Button kind="ghost" label={t('wp41.more')} onPress={() => setDocsId(i.id)} />
+            )
+          ) : null}
 
           {openId === i.id && mode === 'cancel' ? (
             <View style={s.panel}>
@@ -260,6 +309,29 @@ export default function InvoicesScreen() {
                     t('invoices.cancelled', { number: i.number }),
                   )
                 }
+              />
+            </View>
+          ) : null}
+
+          {openId === i.id && mode === 'edit' ? (
+            <View style={s.panel}>
+              <Text style={s.sub}>{t('wp48.editHint')}</Text>
+              <TextInput
+                value={reason}
+                onChangeText={setReason}
+                placeholder={t('wp48.editReason')}
+                accessibilityLabel={t('wp48.editReason')}
+                maxLength={460}
+                style={s.input}
+              />
+              <Button
+                label={t('wp48.openCounter')}
+                disabled={reason.trim().length < MIN_REASON}
+                onPress={() => {
+                  setMode(null);
+                  setOpenId(null);
+                  router.push({ pathname: '/pos', params: { editId: i.id, editReason: reason.trim() } });
+                }}
               />
             </View>
           ) : null}
@@ -392,8 +464,8 @@ const s = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 14,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     justifyContent: 'center',
     backgroundColor: colors.card,
   },

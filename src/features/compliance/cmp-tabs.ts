@@ -6,7 +6,7 @@ const id = (r: Row) => String(r.id);
 
 const snapshots: TabDef = {
   id: 'snapshots',
-  perm: 'compliance.gst.view',
+  perm: 'compliance.snapshots.view',
   path: '/gst/snapshots',
   query: 'none',
   title: [{ k: 'returnType' }, { k: 'period' }],
@@ -16,7 +16,7 @@ const snapshots: TabDef = {
 };
 const blocks: TabDef = {
   id: 'blocks',
-  perm: 'compliance.gst.view',
+  perm: 'compliance.blocks.view',
   path: '/gst/itc-blocks',
   query: 'none',
   title: [{ k: 'name' }],
@@ -32,7 +32,7 @@ const blocks: TabDef = {
 };
 const rcm: TabDef = {
   id: 'rcm',
-  perm: 'compliance.gst.view',
+  perm: 'compliance.rcm.view',
   path: '/rcm/entries',
   query: 'none',
   title: [{ k: 'selfInvoiceNo' }, { k: 'supplierName' }],
@@ -57,7 +57,7 @@ const rcm: TabDef = {
 };
 const tdsSections: TabDef = {
   id: 'tdsSections',
-  perm: 'compliance.gst.view',
+  perm: 'compliance.tds.view',
   path: '/tax/tds-config',
   query: 'none',
   title: [{ k: 'code' }, { k: 'name' }],
@@ -71,7 +71,7 @@ const tdsSections: TabDef = {
 };
 const tdsReport: TabDef = {
   id: 'tdsReport',
-  perm: 'compliance.gst.view',
+  perm: 'compliance.tds.view',
   path: '/reports/tds',
   query: 'range',
   itemsKey: 'rows',
@@ -88,7 +88,8 @@ const tdsReport: TabDef = {
 
 const register = (tid: string, path: string): TabDef => ({
   id: tid,
-  perm: 'compliance.registers.view',
+  // each register has its own tab code: /compliance/seed-register -> compliance.seed.view
+  perm: `compliance.${path.split('/').pop()!.replace('-register', '')}.view`,
   path,
   query: 'period',
   itemsKey: 'rows',
@@ -104,7 +105,7 @@ const register = (tid: string, path: string): TabDef => ({
 });
 const seedLots: TabDef = {
   id: 'seedLots',
-  perm: 'compliance.registers.view',
+  perm: 'compliance.seedlot.view',
   path: '/compliance/seed-lots',
   query: 'none',
   create: [F.seedLotForm],
@@ -120,7 +121,7 @@ const seedLots: TabDef = {
 
 const restricted: TabDef = {
   id: 'restricted',
-  perm: 'compliance.registers.view',
+  perm: 'compliance.restricted.view',
   path: '/compliance/restricted-ingredients',
   query: 'none',
   create: [F.restrictionForm],
@@ -144,7 +145,7 @@ const restricted: TabDef = {
 };
 const registrations: TabDef = {
   id: 'registrations',
-  perm: 'compliance.registers.view',
+  perm: 'compliance.registration.view',
   path: '/compliance/registrations',
   query: 'none',
   create: [F.registrationForm],
@@ -368,7 +369,7 @@ const rules: TabDef = {
 // ---- web parity 3.4 / 3.6 (apps/web/src/pages/compliance.js itcTab, rcm rules) ----
 const itcRecon: TabDef = {
   id: 'itcRecon',
-  perm: 'compliance.gst.view',
+  perm: 'compliance.itc.view',
   path: '/gst/itc-reconciliation',
   query: 'period',
   itemsKey: 'rows',
@@ -383,7 +384,7 @@ const itcRecon: TabDef = {
 };
 const rcmRules: TabDef = {
   id: 'rcmRules',
-  perm: 'compliance.gst.view',
+  perm: 'compliance.rcm.view',
   path: '/rcm/rules',
   query: 'none',
   title: [{ k: 'name' }],
@@ -421,7 +422,7 @@ const decide = (tid: string, decision: 'CLAIM' | 'BLOCK'): RowAction =>
   });
 const itcRegister: TabDef = {
   id: 'itcRegister',
-  perm: 'compliance.gst.view',
+  perm: 'compliance.itc.view',
   path: '/gst/itc-register',
   query: 'period',
   itemsKey: 'rows',
@@ -438,7 +439,7 @@ const itcRegister: TabDef = {
 // ---- web parity 8 (apps/web/src/pages/compliance-agri.js restrictedTab "Affected stock", templatesTab, traceTab) ----
 const impact: TabDef = {
   id: 'impact',
-  perm: 'compliance.registers.view',
+  perm: 'compliance.restricted.view',
   path: '/compliance/restricted-ingredients/impact',
   query: 'none',
   itemsKey: 'products',

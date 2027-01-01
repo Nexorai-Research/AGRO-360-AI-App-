@@ -1,0 +1,287 @@
+{
+ "en": {
+  "wp57": {
+   "clear": "Clear filters",
+   "cancel": "Cancel",
+   "adjustSearch": "Search by number, reason, status",
+   "reasonFilter": "Reason filter",
+   "transferSearch": "Search by number, warehouse, status",
+   "purpose": "Purpose",
+   "paymentSearch": "Search by payment number, supplier, reference",
+   "mode": "Mode",
+   "allocation": "Allocation",
+   "hasAdvance": "Has an advance",
+   "settled": "Fully allocated",
+   "branch": "Branch",
+   "alertSearch": "Search alerts by product or branch",
+   "ruleSearch": "Search levels by product or branch",
+   "placeSearch": "Search batch, warehouse or branch",
+   "searchCapped": "Only the first {{count}} rows were searched. Narrow the product search.",
+   "draftReceipt": "draft receipt",
+   "row": {
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete",
+    "viewOf": "View {{name}}",
+    "editOf": "Edit {{name}}",
+    "deleteOf": "Delete {{name}}"
+   },
+   "customer": {
+    "title": "Delete {{name}}?",
+    "text": "{{name}} will be archived: not offered at the counter or in pickers, but every invoice, ledger entry and record is kept. You can activate them again from their page.",
+    "confirm": "Yes, delete",
+    "done": "{{name}} archived."
+   },
+   "order": {
+    "noEdit": "Only a draft order can be edited. An approved order is changed with Revise.",
+    "noDelete": "This order can no longer be deleted (it has stock received, or is closed or already cancelled), or you do not have permission.",
+    "title": "Delete order {{name}}",
+    "intro": "The order is cancelled: it stays on record with status Cancelled and can no longer be received against.",
+    "confirm": "Delete order",
+    "deleted": "The order is deleted (cancelled)."
+   },
+   "grn": {
+    "noEdit": "A goods receipt cannot be edited. Delete a draft, or reverse a posted receipt, and receive again.",
+    "needReverse": "You need the purchase.grn.reverse permission",
+    "noDelete": "Only a draft or a posted receipt can be deleted",
+    "draftTitle": "Delete draft receipt?",
+    "draftText": "The draft is discarded. Nothing was posted to stock.",
+    "confirm": "Yes, delete",
+    "deleted": "Receipt deleted.",
+    "noOrder": "No order (direct)",
+    "challan": "Delivery note no. {{no}}",
+    "value": "Value {{amount}}",
+    "qty": "received {{received}}, accepted {{accepted}}, rejected {{rejected}}"
+   },
+   "receipt": {
+    "noEdit": "A receipt cannot be changed. The only correction is to set its advance (on account) against dues, and this receipt has none (or you do not have permission).",
+    "noDelete": "A receipt is a financial record and is never erased. Use Take back allocation, or mark a cheque as bounced.",
+    "title": "Allocate advance",
+    "text": "The {{amount}} on account from {{number}} will be set against this customer's oldest dues.",
+    "confirm": "Allocate"
+   },
+   "product": {
+    "banned": "BANNED",
+    "blocked": "SALE BLOCKED",
+    "blockSale": {
+     "button": "Block sale of {{name}}",
+     "title": "Block sale?",
+     "text": "{{code}} - {{name}} cannot be billed until you unblock it.",
+     "confirm": "Block sale",
+     "done": "Sale blocked"
+    },
+    "unblockSale": {
+     "button": "Unblock sale of {{name}}",
+     "title": "Unblock sale?",
+     "text": "{{code}} - {{name}} will be allowed on bills again.",
+     "confirm": "Unblock sale",
+     "done": "Sale unblocked"
+    },
+    "ban": {
+     "button": "Ban {{name}}",
+     "title": "Ban?",
+     "text": "{{code}} - {{name}} will be marked as banned: it cannot be sold or bought.",
+     "confirm": "Ban",
+     "done": "Product banned"
+    },
+    "removeBan": {
+     "button": "Remove ban from {{name}}",
+     "title": "Remove ban?",
+     "text": "{{code}} - {{name}} will no longer be marked as banned.",
+     "confirm": "Remove ban",
+     "done": "Ban removed"
+    }
+   }
+  }
+ },
+ "hi": {
+  "wp57": {
+   "clear": "फ़िल्टर हटाएँ",
+   "cancel": "रद्द करें",
+   "adjustSearch": "नंबर, कारण या स्थिति से खोजें",
+   "reasonFilter": "कारण फ़िल्टर",
+   "transferSearch": "नंबर, गोदाम या स्थिति से खोजें",
+   "purpose": "उद्देश्य",
+   "paymentSearch": "भुगतान नंबर, सप्लायर या रेफ़रेंस से खोजें",
+   "mode": "तरीका",
+   "allocation": "आवंटन",
+   "hasAdvance": "अग्रिम बाकी है",
+   "settled": "पूरा आवंटित",
+   "branch": "शाखा",
+   "alertSearch": "अलर्ट को प्रोडक्ट या शाखा से खोजें",
+   "ruleSearch": "स्तर को प्रोडक्ट या शाखा से खोजें",
+   "placeSearch": "बैच, गोदाम या शाखा खोजें",
+   "searchCapped": "केवल पहली {{count}} पंक्तियाँ खोजी गईं। प्रोडक्ट खोज को और सीमित करें।",
+   "draftReceipt": "ड्राफ्ट रसीद",
+   "row": {
+    "view": "देखें",
+    "edit": "बदलें",
+    "delete": "हटाएँ",
+    "viewOf": "देखें {{name}}",
+    "editOf": "बदलें {{name}}",
+    "deleteOf": "हटाएँ {{name}}"
+   },
+   "customer": {
+    "title": "{{name}} को हटाएँ?",
+    "text": "{{name}} को आर्काइव किया जाएगा: काउंटर या सूचियों में नहीं दिखेगा, पर हर बिल, खाता प्रविष्टि और रिकॉर्ड रहेगा। उनके पेज से फिर चालू कर सकते हैं।",
+    "confirm": "हाँ, हटाएँ",
+    "done": "{{name}} आर्काइव हो गया।"
+   },
+   "order": {
+    "noEdit": "केवल ड्राफ्ट ऑर्डर बदला जा सकता है। मंज़ूर ऑर्डर रिवाइज़ से बदलता है।",
+    "noDelete": "यह ऑर्डर अब हटाया नहीं जा सकता (माल आ चुका है, या बंद या रद्द है), या आपको अनुमति नहीं है।",
+    "title": "ऑर्डर {{name}} हटाएँ",
+    "intro": "ऑर्डर रद्द होगा: रद्द स्थिति के साथ रिकॉर्ड में रहेगा और उस पर माल नहीं लिया जा सकेगा।",
+    "confirm": "ऑर्डर हटाएँ",
+    "deleted": "ऑर्डर हटा दिया गया (रद्द)।"
+   },
+   "grn": {
+    "noEdit": "माल रसीद बदली नहीं जा सकती। ड्राफ्ट हटाएँ या पोस्ट की हुई रसीद उलटें, फिर दोबारा माल लें।",
+    "needReverse": "आपको purchase.grn.reverse अनुमति चाहिए",
+    "noDelete": "केवल ड्राफ्ट या पोस्ट की हुई रसीद हटाई जा सकती है",
+    "draftTitle": "ड्राफ्ट रसीद हटाएँ?",
+    "draftText": "ड्राफ्ट हटा दिया जाएगा। स्टॉक में कुछ नहीं चढ़ा था।",
+    "confirm": "हाँ, हटाएँ",
+    "deleted": "रसीद हटा दी गई।",
+    "noOrder": "कोई ऑर्डर नहीं (सीधा)",
+    "challan": "डिलीवरी नोट नं. {{no}}",
+    "value": "कीमत {{amount}}",
+    "qty": "आया {{received}}, स्वीकार {{accepted}}, अस्वीकार {{rejected}}"
+   },
+   "receipt": {
+    "noEdit": "रसीद बदली नहीं जा सकती। केवल उसका अग्रिम बकाया में लगाया जा सकता है, और इस रसीद में अग्रिम नहीं है (या आपको अनुमति नहीं है)।",
+    "noDelete": "रसीद वित्तीय रिकॉर्ड है और कभी मिटाई नहीं जाती। आवंटन वापस लें, या चेक को बाउंस दर्ज करें।",
+    "title": "अग्रिम आवंटित करें",
+    "text": "{{number}} की {{amount}} अग्रिम राशि इस ग्राहक के सबसे पुराने बकाया में लगेगी।",
+    "confirm": "आवंटित करें"
+   },
+   "product": {
+    "banned": "प्रतिबंधित",
+    "blocked": "बिक्री रोकी गई",
+    "blockSale": {
+     "button": "{{name}} की बिक्री रोकें",
+     "title": "बिक्री रोकें?",
+     "text": "{{code}} - {{name}} का बिल तब तक नहीं बनेगा जब तक आप रोक न हटाएँ।",
+     "confirm": "बिक्री रोकें",
+     "done": "बिक्री रोक दी गई"
+    },
+    "unblockSale": {
+     "button": "{{name}} की बिक्री चालू करें",
+     "title": "बिक्री चालू करें?",
+     "text": "{{code}} - {{name}} फिर से बिल में आ सकेगा।",
+     "confirm": "बिक्री चालू करें",
+     "done": "बिक्री चालू हो गई"
+    },
+    "ban": {
+     "button": "{{name}} पर प्रतिबंध लगाएँ",
+     "title": "प्रतिबंध लगाएँ?",
+     "text": "{{code}} - {{name}} प्रतिबंधित होगा: बेचा या खरीदा नहीं जा सकेगा।",
+     "confirm": "प्रतिबंध लगाएँ",
+     "done": "प्रोडक्ट प्रतिबंधित हुआ"
+    },
+    "removeBan": {
+     "button": "{{name}} से प्रतिबंध हटाएँ",
+     "title": "प्रतिबंध हटाएँ?",
+     "text": "{{code}} - {{name}} अब प्रतिबंधित नहीं रहेगा।",
+     "confirm": "प्रतिबंध हटाएँ",
+     "done": "प्रतिबंध हटाया गया"
+    }
+   }
+  }
+ },
+ "mr": {
+  "wp57": {
+   "clear": "फिल्टर काढा",
+   "cancel": "रद्द करा",
+   "adjustSearch": "क्रमांक, कारण किंवा स्थितीने शोधा",
+   "reasonFilter": "कारण फिल्टर",
+   "transferSearch": "क्रमांक, गोदाम किंवा स्थितीने शोधा",
+   "purpose": "उद्देश",
+   "paymentSearch": "पेमेंट क्रमांक, पुरवठादार किंवा संदर्भाने शोधा",
+   "mode": "पद्धत",
+   "allocation": "वाटप",
+   "hasAdvance": "आगाऊ रक्कम आहे",
+   "settled": "पूर्ण वाटप झाले",
+   "branch": "शाखा",
+   "alertSearch": "सूचना उत्पादन किंवा शाखेने शोधा",
+   "ruleSearch": "पातळी उत्पादन किंवा शाखेने शोधा",
+   "placeSearch": "बॅच, गोदाम किंवा शाखा शोधा",
+   "searchCapped": "फक्त पहिल्या {{count}} ओळी शोधल्या. उत्पादन शोध अधिक नेमका करा.",
+   "draftReceipt": "मसुदा पावती",
+   "row": {
+    "view": "पहा",
+    "edit": "बदला",
+    "delete": "हटवा",
+    "viewOf": "पहा {{name}}",
+    "editOf": "बदला {{name}}",
+    "deleteOf": "हटवा {{name}}"
+   },
+   "customer": {
+    "title": "{{name}} हटवायचे?",
+    "text": "{{name}} संग्रहित केले जाईल: काउंटरवर किंवा निवड यादीत दिसणार नाही, पण प्रत्येक बिल, खाते नोंद आणि रेकॉर्ड राहील. त्यांच्या पानावरून पुन्हा सुरू करता येईल.",
+    "confirm": "होय, हटवा",
+    "done": "{{name}} संग्रहित झाले."
+   },
+   "order": {
+    "noEdit": "फक्त मसुदा ऑर्डर बदलता येते. मंजूर ऑर्डर सुधारणेने बदलते.",
+    "noDelete": "ही ऑर्डर आता हटवता येत नाही (माल आला आहे, किंवा बंद/रद्द आहे), किंवा तुम्हाला परवानगी नाही.",
+    "title": "ऑर्डर {{name}} हटवा",
+    "intro": "ऑर्डर रद्द होईल: रद्द स्थितीत नोंदीत राहील आणि त्यावर माल स्वीकारता येणार नाही.",
+    "confirm": "ऑर्डर हटवा",
+    "deleted": "ऑर्डर हटवली (रद्द)."
+   },
+   "grn": {
+    "noEdit": "माल पावती बदलता येत नाही. मसुदा हटवा किंवा पोस्ट केलेली पावती उलटवा आणि पुन्हा माल घ्या.",
+    "needReverse": "तुम्हाला purchase.grn.reverse परवानगी हवी",
+    "noDelete": "फक्त मसुदा किंवा पोस्ट केलेली पावती हटवता येते",
+    "draftTitle": "मसुदा पावती हटवायची?",
+    "draftText": "मसुदा काढून टाकला जाईल. साठ्यात काहीही नोंदवले नव्हते.",
+    "confirm": "होय, हटवा",
+    "deleted": "पावती हटवली.",
+    "noOrder": "ऑर्डर नाही (थेट)",
+    "challan": "डिलिव्हरी नोट क्र. {{no}}",
+    "value": "किंमत {{amount}}",
+    "qty": "आले {{received}}, स्वीकारले {{accepted}}, नाकारले {{rejected}}"
+   },
+   "receipt": {
+    "noEdit": "पावती बदलता येत नाही. फक्त तिची आगाऊ रक्कम थकबाकीत लावता येते, आणि या पावतीत ती नाही (किंवा तुम्हाला परवानगी नाही).",
+    "noDelete": "पावती ही आर्थिक नोंद आहे आणि कधीही पुसली जात नाही. वाटप परत घ्या, किंवा चेक बाऊन्स नोंदवा.",
+    "title": "आगाऊ रक्कम वाटप करा",
+    "text": "{{number}} मधील {{amount}} आगाऊ रक्कम या ग्राहकाच्या सर्वात जुन्या थकबाकीत लावली जाईल.",
+    "confirm": "वाटप करा"
+   },
+   "product": {
+    "banned": "बंदी",
+    "blocked": "विक्री थांबवली",
+    "blockSale": {
+     "button": "{{name}} ची विक्री थांबवा",
+     "title": "विक्री थांबवायची?",
+     "text": "रोक काढेपर्यंत {{code}} - {{name}} चे बिल बनणार नाही.",
+     "confirm": "विक्री थांबवा",
+     "done": "विक्री थांबवली"
+    },
+    "unblockSale": {
+     "button": "{{name}} ची विक्री सुरू करा",
+     "title": "विक्री सुरू करायची?",
+     "text": "{{code}} - {{name}} पुन्हा बिलात घेता येईल.",
+     "confirm": "विक्री सुरू करा",
+     "done": "विक्री सुरू झाली"
+    },
+    "ban": {
+     "button": "{{name}} वर बंदी घाला",
+     "title": "बंदी घालायची?",
+     "text": "{{code}} - {{name}} वर बंदी येईल: विक्री किंवा खरेदी करता येणार नाही.",
+     "confirm": "बंदी घाला",
+     "done": "उत्पादनावर बंदी घातली"
+    },
+    "removeBan": {
+     "button": "{{name}} वरील बंदी काढा",
+     "title": "बंदी काढायची?",
+     "text": "{{code}} - {{name}} वर आता बंदी राहणार नाही.",
+     "confirm": "बंदी काढा",
+     "done": "बंदी काढली"
+    }
+   }
+  }
+ }
+}

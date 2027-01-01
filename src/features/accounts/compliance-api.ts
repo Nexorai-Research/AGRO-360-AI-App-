@@ -2,7 +2,12 @@ import type { ApiClient } from '@/api/client';
 
 // Shapes copied by hand from the backend: modules/compliance/src/{application/returns.ts,application/itc.ts,domain/returns.ts} and
 // apps/api/src/compliance.controller.ts. View only: freezing a snapshot, GSTR-2B import and TDS are NOT in the app.
-export const COMPLIANCE_PERM = 'compliance.gst.view';
+/** One code per tab, as the server guards them. */
+export const COMPLIANCE_PERMS = {
+  gstr3b: 'compliance.gst_summary.view',
+  hsn: 'compliance.hsn.view',
+  itc: 'compliance.itc.view',
+} as const;
 
 interface Heads {
   igst: string;

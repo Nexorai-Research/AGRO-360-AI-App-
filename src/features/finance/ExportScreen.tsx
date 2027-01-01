@@ -23,7 +23,9 @@ export default function ExportScreen() {
   const s = useSal();
   const key = useActionKey();
   const mapKey = useActionKey();
-  const y = new Date().getFullYear();
+  const now = new Date();
+  // the financial year starts on 1 April: January to March belong to the year that began last April
+  const y = now.getFullYear() - (now.getMonth() < 3 ? 1 : 0);
   const [format, setFormat] = useState('GENERIC');
   const [from, setFrom] = useState(`${y}-04-01`);
   const [to, setTo] = useState(new Date().toISOString().slice(0, 10));

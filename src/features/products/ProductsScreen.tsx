@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +13,8 @@ import { colors, radius } from '@/ui/theme';
 import { StateView } from '../stock/StateView';
 import { LabelSheet } from '../stk/Parity7';
 import { PERM, fetchProducts, pkey, type ProductStatusFilter } from './api';
+import { ClearFilters } from '../lists/ListFilters';
+import { SellingSwitches } from './SellingSwitches';
 
 const isNetwork = (e: unknown) => e instanceof ApiError && e.code === 'NETWORK';
 
@@ -42,10 +45,12 @@ export default function ProductsScreen() {
   return (
     <ScrollView contentContainerStyle={kit.page} keyboardShouldPersistTaps="handled">
       <Text style={kit.title}>{t('products.title')}</Text>
-      {can(PERM.create) ? (
-        <Button label={t('products.new')} onPress={() => router.push('/products/form' as never)} />
-      ) : null}
-      <LabelSheet />
+      <View style={kit.row}>
+        {can(PERM.create) ? (
+          <Button label={t('products.new')} onPress={() => router.push('/products/form' as never)} />
+        ) : null}
+        <LabelSheet />
+      </View>
       <TextInput
         value={search}
         onChangeText={setSearch}
@@ -54,8 +59,8 @@ export default function ProductsScreen() {
         autoCorrect={false}
         style={{
           minHeight: 48,
-          borderWidth: 1,
-          borderColor: colors.line,
+          borderWidth: 1.5,
+          borderColor: colors.edge,
           borderRadius: radius,
           paddingHorizontal: 12,
           fontSize: 16,
@@ -63,6 +68,7 @@ export default function ProductsScreen() {
           color: colors.ink,
         }}
       />
+      <FilterBox active={status !== 'ACTIVE'}>
       <Chips
         label={t('products.status')}
         options={(['ACTIVE', 'INACTIVE', 'ARCHIVED', ''] as const).map((s) => ({
@@ -71,6 +77,11 @@ export default function ProductsScreen() {
         }))}
         value={status}
         onChange={setStatus}
+      />
+      </FilterBox>
+      <ClearFilters
+        show={search !== '' || status !== 'ACTIVE'}
+        onClear={() => (setSearch(''), setQ(''), setStatus('ACTIVE'))}
       />
       {list.isPending && list.fetchStatus !== 'idle' ? <StateView state="loading" /> : null}
       {err ? (
@@ -87,13 +98,12 @@ export default function ProductsScreen() {
       {list.data ? <Text style={kit.sub}>{t('products.count', { count: list.data.total })}</Text> : null}
       {list.data && list.data.items.length === 0 ? <Text style={kit.sub}>{t('products.empty')}</Text> : null}
       {(list.data?.items ?? []).map((p) => (
-        <Pressable
-          key={p.id}
-          accessibilityRole="button"
-          accessibilityLabel={p.name}
-          onPress={() => router.push(`/products/${p.id}` as never)}
-        >
-          <Card>
+        <Card key={p.id}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={p.name}
+            onPress={() => router.push(`/products/${p.id}` as never)}
+          >
             <Text style={kit.name}>{p.name}</Text>
             <Text style={kit.sub}>
               {[
@@ -101,12 +111,15 @@ export default function ProductsScreen() {
                 p.categoryName,
                 p.sellingPrice ? formatINR(p.sellingPrice) : null,
                 p.status !== 'ACTIVE' ? p.status : null,
+                p.banned ? t('wp57.product.banned') : null,
+                p.saleBlocked ? t('wp57.product.blocked') : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
-          </Card>
-        </Pressable>
+          </Pressable>
+          <SellingSwitches p={p} />
+        </Card>
       ))}
       <View />
     </ScrollView>

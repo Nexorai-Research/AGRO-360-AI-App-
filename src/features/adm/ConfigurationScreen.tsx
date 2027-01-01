@@ -3,14 +3,17 @@ import { ScrollView, Text } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/ui/Button';
+import { ConfirmBox } from '@/ui/ConfirmBox';
 import { Check, Field } from '@/ui/kit';
 import { StateView } from '../stock/StateView';
 import { Chips } from '../admin/kit';
 import {
   P,
   admKey,
+  fetchConfigModules,
   fetchFieldCfg,
   fetchMenuCfg,
+  resetFieldCfg,
   fetchScreens,
   saveFieldCfg,
   saveMenuCfg,
@@ -21,6 +24,9 @@ import { Banner, Card, PartFailed, k, useAccess, useRun } from './kit';
 import { LABEL_LANGS, draftOf, mergeLabels, type LabelDraft } from './logic';
 
 const LANG_NAME: Record<string, string> = { en: 'English', hi: 'हिन्दी', mr: 'मराठी' };
+const FILTERS = ['all', 'required', 'optional', 'hidden', 'off', 'locked'] as const;
+type Filter = (typeof FILTERS)[number];
+
 const orderOk = (v: string) => v === '' || (/^\d{1,3}$/.test(v) && Number(v) <= 999);
 const orderValue = (v: string) => (v === '' ? null : Number(v));
 
@@ -50,12 +56,16 @@ function LabelInputs({
 interface FieldDraft {
   visible: boolean;
   required: boolean;
+  enabled: boolean;
+  editable: boolean;
   labels: LabelDraft;
   order: string;
 }
 const fromField = (f: FieldCfg): FieldDraft => ({
   visible: f.visible,
   required: f.required === true,
+  enabled: f.enabled !== false,
+  editable: f.editable !== false,
   labels: draftOf(f.labels),
   order: f.sortOrder === null ? '' : String(f.sortOrder),
 });
@@ -73,13 +83,37 @@ function FieldsPanel({
   const { client } = useAccess();
   const [screen, setScreen] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, FieldDraft>>({});
+  const [moduleKey, setModuleKey] = useState('');
+  const [subKey, setSubKey] = useState('');
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [askReset, setAskReset] = useState(false);
+
+  // The web's module > submodule > form picker. Without it (an older server) the plain list of screens is used.
+  const modules = useQuery({
+    queryKey: admKey(userId, 'cfg-modules'),
+    queryFn: ({ signal }) => fetchConfigModules(client!, signal),
+    retry: false,
+  });
+  const tree = (Array.isArray(modules.data?.items) ? modules.data.items : []).filter(
+    (m) => m.submodules.length > 0,
+  );
+  const mod = tree.find((m) => m.key === moduleKey) ?? tree[0];
+  const sub = mod?.submodules.find((x) => x.key === subKey) ?? mod?.submodules[0];
 
   const screens = useQuery({
     queryKey: admKey(userId, 'cfg-screens'),
     queryFn: ({ signal }) => fetchScreens(client!, signal),
     retry: false,
   });
-  const current = screen ?? screens.data?.items[0]?.screen ?? null;
+  const current = sub
+    ? (sub.screens.find((x) => x.screen === screen)?.screen ?? sub.screens[0]?.screen ?? null)
+    : (screen ?? screens.data?.items[0]?.screen ?? null);
+  const pick = (next: () => void) => {
+    next();
+    setDrafts({});
+    setAskReset(false);
+  };
   const cfg = useQuery({
     queryKey: admKey(userId, 'cfg-fields', current),
     queryFn: ({ signal }) => fetchFieldCfg(client!, current!, signal),
@@ -99,6 +133,29 @@ function FieldsPanel({
   const setDraft = (f: FieldCfg, d: FieldDraft) => setDrafts((all) => ({ ...all, [f.field]: d }));
   const allValid = fields.every((f) => orderOk(draftFor(f).order));
   const dirty = Object.keys(drafts).length > 0;
+  const edit = cfg.data?.mode === 'edit' || (current?.endsWith('.edit') ?? false);
+  const matches = (f: FieldCfg) => {
+    const d = draftFor(f);
+    const text = q.trim().toLowerCase();
+    if (text && !f.label.toLowerCase().includes(text) && !f.field.toLowerCase().includes(text)) return false;
+    if (filter === 'required') return f.locked || d.required;
+    if (filter === 'optional') return !f.locked && !d.required;
+    if (filter === 'hidden') return !f.locked && !d.visible;
+    if (filter === 'off') return !f.locked && !d.enabled;
+    if (filter === 'locked') return !f.locked && edit && !d.editable;
+    return true;
+  };
+  const shown = fields.filter(matches);
+  // Select all / Deselect all act on the fields that are listed, like the web. "Required" is one of its boxes too.
+  const setAll = (on: boolean) =>
+    setDrafts((all) => {
+      const next = { ...all };
+      for (const f of shown.filter((x) => !x.locked)) {
+        const d = next[f.field] ?? fromField(f);
+        next[f.field] = { ...d, visible: on, required: on, enabled: on, editable: edit ? on : d.editable };
+      }
+      return next;
+    });
 
   const payload = fields.map((f) => {
     const d = draftFor(f);
@@ -106,7 +163,12 @@ function FieldsPanel({
       field: f.field,
       ...(f.locked
         ? {}
-        : { visible: d.visible ? null : false, required: d.visible && d.required ? true : null }),
+        : {
+            visible: d.visible ? null : false,
+            required: d.visible && d.enabled && d.required ? true : null,
+            ...(f.enabled === undefined ? {} : { enabled: d.enabled ? null : false }),
+            ...(edit && f.editable !== undefined ? { editable: d.editable ? null : false } : {}),
+          }),
       labels: mergeLabels(f.labels, d.labels),
       sortOrder: orderValue(d.order),
     };
@@ -114,20 +176,63 @@ function FieldsPanel({
 
   return (
     <>
-      <Chips
-        label={t('cfg.screen')}
-        value={current ?? ''}
-        onChange={(s) => {
-          setScreen(s);
-          setDrafts({});
-        }}
-        options={screens.data.items.map((s): [string, string] => [s.screen, s.screen])}
-      />
+      {mod && sub ? (
+        <>
+          <Chips
+            label={t('wp51.cfg.module')}
+            value={mod.key}
+            onChange={(v) => pick(() => (setModuleKey(v), setSubKey(''), setScreen(null)))}
+            options={tree.map((m): [string, string] => [m.key, m.label])}
+          />
+          <Chips
+            label={t('wp51.cfg.submodule')}
+            value={sub.key}
+            onChange={(v) => pick(() => (setSubKey(v), setScreen(null)))}
+            options={mod.submodules.map((x): [string, string] => [x.key, x.label])}
+          />
+          {sub.screens.length > 1 ? (
+            <Chips
+              label={t('wp51.cfg.form')}
+              value={current ?? ''}
+              onChange={(v) => pick(() => setScreen(v))}
+              options={sub.screens.map((x): [string, string] => [
+                x.screen,
+                t(x.mode === 'edit' ? 'wp51.cfg.editForm' : 'wp51.cfg.addForm'),
+              ])}
+            />
+          ) : null}
+        </>
+      ) : (
+        <Chips
+          label={t('cfg.screen')}
+          value={current ?? ''}
+          onChange={(s) => pick(() => setScreen(s))}
+          options={screens.data.items.map((s): [string, string] => [s.screen, s.screen])}
+        />
+      )}
+      {fields.length > 0 ? (
+        <>
+          <Field label={t('wp51.cfg.search')} value={q} onChange={setQ} />
+          <Chips
+            label={t('wp51.cfg.show')}
+            value={filter}
+            onChange={setFilter}
+            options={FILTERS.map((v): [Filter, string] => [v, t(`wp51.cfg.filter.${v}`)])}
+          />
+          <Text style={k.sub}>{t('wp51.cfg.count', { count: shown.length })}</Text>
+          {canSave ? (
+            <>
+              <Button kind="ghost" label={t('wp51.cfg.selectAll')} onPress={() => setAll(true)} />
+              <Button kind="ghost" label={t('wp51.cfg.deselectAll')} onPress={() => setAll(false)} />
+            </>
+          ) : null}
+        </>
+      ) : null}
       {cfg.isPending && cfg.fetchStatus !== 'idle' ? <Text style={k.sub}>{t('common.loading')}</Text> : null}
       {cfg.error ? (
         <PartFailed error={cfg.error} offline={t('cfg.offline')} onRetry={() => void cfg.refetch()} />
       ) : null}
-      {fields.map((f) => {
+      {shown.map((f) => {
         const d = draftFor(f);
         return (
           <Card key={f.field}>
@@ -146,9 +251,31 @@ function FieldsPanel({
                   label={`${f.label}: ${t('cfg.required')}`}
                   value={d.required}
                   onChange={(v) =>
-                    canSave && setDraft(f, { ...d, required: v, visible: v ? true : d.visible })
+                    canSave &&
+                    setDraft(f, {
+                      ...d,
+                      required: v,
+                      visible: v ? true : d.visible,
+                      enabled: v ? true : d.enabled,
+                    })
                   }
                 />
+                {f.enabled !== undefined ? (
+                  <Check
+                    label={`${f.label}: ${t('wp51.cfg.enabled')}`}
+                    value={d.enabled}
+                    onChange={(v) =>
+                      canSave && setDraft(f, { ...d, enabled: v, required: v ? d.required : false })
+                    }
+                  />
+                ) : null}
+                {edit && f.editable !== undefined ? (
+                  <Check
+                    label={`${f.label}: ${t('wp51.cfg.editable')}`}
+                    value={d.editable}
+                    onChange={(v) => canSave && setDraft(f, { ...d, editable: v })}
+                  />
+                ) : null}
               </>
             ) : null}
             <Field
@@ -183,11 +310,34 @@ function FieldsPanel({
                     run.idem.keyFor(`fields|${current}|${JSON.stringify(payload)}`),
                   ),
                 t('cfg.fieldsSaved'),
-                ['cfg-fields'],
+                ['cfg-fields', 'cfg-modules'],
               )
               .then((ok) => ok && setDrafts({}))
           }
         />
+      ) : null}
+      {canSave && fields.length > 0 ? (
+        askReset ? (
+          <ConfirmBox
+            title={t('wp51.cfg.reset')}
+            text={t('wp51.cfg.resetText')}
+            confirm={t('wp51.cfg.resetConfirm')}
+            cancel={t('wp51.cancel')}
+            busy={run.busy}
+            onCancel={() => setAskReset(false)}
+            onConfirm={() =>
+              void run
+                .run(
+                  () => resetFieldCfg(client!, current!, run.idem.keyFor(`reset|${current}`)),
+                  t('wp51.cfg.resetDone'),
+                  ['cfg-fields', 'cfg-modules'],
+                )
+                .then((ok) => ok && (setDrafts({}), setAskReset(false)))
+            }
+          />
+        ) : (
+          <Button kind="ghost" label={t('wp51.cfg.reset')} onPress={() => setAskReset(true)} />
+        )
       ) : null}
     </>
   );

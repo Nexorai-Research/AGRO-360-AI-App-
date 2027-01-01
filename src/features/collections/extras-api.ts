@@ -9,6 +9,7 @@ import type { Amount } from '@/money';
 export const XPERM = {
   tasks: 'credit.followup',
   promise: 'credit.promise',
+  promiseView: 'credit.promise.view',
   receipts: 'customer.ledger.view',
 } as const;
 
@@ -25,6 +26,9 @@ export interface PromiseBody {
   amount: Amount;
   promiseDate: string;
   note?: string;
+  installments?: { amount: Amount; promiseDate: string }[];
+  /** The pending promises the person was shown; the server refuses if they changed in the meantime. */
+  replaces?: string[];
 }
 export interface PromiseRow {
   id: string;
@@ -36,6 +40,8 @@ export interface PromiseRow {
   status: 'PENDING' | 'KEPT' | 'PARTIAL' | 'BROKEN' | 'CANCELLED';
   receivedAmount: Amount;
   note: string | null;
+  installmentNo?: number | null;
+  installmentOf?: number | null;
 }
 export interface ReceiptRow {
   id: string;
@@ -62,7 +68,9 @@ export async function fetchReceiptList(c: ApiClient, signal?: AbortSignal) {
 }
 export const recordOutcome = (c: ApiClient, taskId: string, body: OutcomeBody, idempotencyKey: string) =>
   c.post<unknown>(`/credit/tasks/${taskId}/outcome`, { body, idempotencyKey });
-export const createPromise = (c: ApiClient, customerId: string, body: PromiseBody, idempotencyKey: string) =>
-  c.post<PromiseRow>(`/customers/${encodeURIComponent(customerId)}/promises`, { body, idempotencyKey });
-export const cancelPromise = (c: ApiClient, id: string, idempotencyKey: string) =>
-  c.post<unknown>(`/credit/promises/${id}/cancel`, { body: {}, idempotencyKey });
+export const cancelPromise = (
+  c: ApiClient,
+  id: string,
+  body: { reason: string; scope: 'ROW' | 'SCHEDULE' },
+  idempotencyKey: string,
+) => c.post<unknown>(`/credit/promises/${id}/cancel`, { body, idempotencyKey });

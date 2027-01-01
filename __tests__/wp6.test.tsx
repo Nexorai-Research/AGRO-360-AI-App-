@@ -186,7 +186,7 @@ describe('screens', () => {
     expect(mockPost.mock.calls[0][1].body).toEqual({ decision: 'CLAIM', reason: 'Goods received' });
   });
   test('6.1 no claim / block without compliance.itc.manage', async () => {
-    mockMe = { userId: 'u-1', roles: [], permissions: ['compliance.gst.view'] };
+    mockMe = { userId: 'u-1', roles: [], permissions: ['compliance.itc.view'] };
     answer();
     await render(<HubScreen hub="taxRecords" />, { wrapper });
     await fireEvent.press(await screen.findByLabelText('Input credit'));

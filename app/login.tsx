@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -32,6 +32,17 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const sheetY = useRef(0);
+  // The keyboard shrinks the list: bring the sign-in sheet to the top so the fields stay in view.
+  const listHeight = useRef(0);
+  const showSheet = (height: number) => {
+    if (height < listHeight.current) {
+      // Wait a moment: Android first scrolls to the focused field by itself.
+      setTimeout(() => scroll.current?.scrollTo({ y: sheetY.current - insets.top, animated: true }), 250);
+    }
+    listHeight.current = height;
+  };
   const byPassword = config.passwordLogin;
   const ready = isConfigured() && !busy && (!byPassword || (name.trim() !== '' && password !== ''));
 
@@ -48,8 +59,13 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={s.root} behavior="padding">
+      <ScrollView
+        ref={scroll}
+        onLayout={(e) => showSheet(e.nativeEvent.layout.height)}
+        contentContainerStyle={s.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={s.hero}>
           <View style={s.hillBack} />
           <View style={s.hillFront} />
@@ -66,7 +82,12 @@ export default function Login() {
           </View>
         </View>
 
-        <View style={[s.sheet, { paddingBottom: 24 + insets.bottom }]}>
+        <View
+          style={[s.sheet, { paddingBottom: 24 + insets.bottom }]}
+          onLayout={(e) => {
+            sheetY.current = e.nativeEvent.layout.y;
+          }}
+        >
           <Text style={s.sheetTitle}>{t('login.title')}</Text>
           <TextInput
             value={name}
@@ -79,27 +100,28 @@ export default function Login() {
             style={s.input}
           />
           {byPassword && (
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              placeholder={t('login.password')}
-              placeholderTextColor={INK2}
-              accessibilityLabel={t('login.password')}
-              secureTextEntry={!show}
-              autoCapitalize="none"
-              autoCorrect={false}
-              onSubmitEditing={() => ready && void submit()}
-              style={s.input}
-            />
-          )}
-          {byPassword && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t(show ? 'login.hide' : 'login.show')}
-              onPress={() => setShow((v) => !v)}
-            >
-              <Text style={s.toggle}>{t(show ? 'login.hide' : 'login.show')}</Text>
-            </Pressable>
+            <View style={[s.input, s.passwordBox]}>
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                placeholder={t('login.password')}
+                placeholderTextColor={INK2}
+                accessibilityLabel={t('login.password')}
+                secureTextEntry={!show}
+                autoCapitalize="none"
+                autoCorrect={false}
+                onSubmitEditing={() => ready && void submit()}
+                style={s.passwordInput}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t(show ? 'login.hide' : 'login.show')}
+                hitSlop={12}
+                onPress={() => setShow((v) => !v)}
+              >
+                <Text style={s.toggle}>{t(show ? 'login.hideShort' : 'login.showShort')}</Text>
+              </Pressable>
+            </View>
           )}
           {error !== '' && (
             <Text style={s.error} accessibilityRole="alert">
@@ -114,20 +136,11 @@ export default function Login() {
             onPress={() => void submit()}
             style={[s.pill, !ready && s.pillOff]}
           >
-            <Text style={s.pillTxt}>{busy ? t('login.signingIn') : t('login.cta')}</Text>
+            <Text style={s.pillTxt}>{busy ? t('login.signingIn') : t('login.title')}</Text>
             <View style={s.arrow}>
               <Text style={s.arrowTxt}>→</Text>
             </View>
           </Pressable>
-
-          <View style={s.specs}>
-            {(['spec1', 'spec2', 'spec3'] as const).map((k) => (
-              <View key={k} style={s.specRow}>
-                <Text style={s.specTxt}>{t(`login.${k}`)}</Text>
-                <Text style={s.specTxt}>+</Text>
-              </View>
-            ))}
-          </View>
 
           <LanguagePicker />
           <Image
@@ -211,7 +224,9 @@ const s = StyleSheet.create({
     fontSize: 16,
     color: INK,
   },
-  toggle: { color: INK2, fontSize: 14, fontWeight: '600', alignSelf: 'flex-end' },
+  passwordBox: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  passwordInput: { flex: 1, alignSelf: 'stretch', padding: 0, fontSize: 16, color: INK },
+  toggle: { color: '#1f6b3a', fontSize: 14, fontWeight: '700' },
   error: { color: '#b4232a', fontSize: 14 },
   pill: {
     minHeight: 54,
@@ -234,8 +249,5 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   arrowTxt: { color: LIME, fontSize: 20, fontWeight: '700' },
-  specs: { marginTop: 6, padding: 14, borderRadius: 14, backgroundColor: '#f1f4f2', gap: 10 },
-  specRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  specTxt: { fontFamily: MONO, fontSize: 11, letterSpacing: 1.1, color: INK },
   logo: { width: '100%', height: 70, marginTop: 4 },
 });

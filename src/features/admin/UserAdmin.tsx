@@ -27,6 +27,7 @@ import {
   validMobile,
   validUsername,
 } from './usr-logic';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 /**
  * Add or edit a user. roles is null when the person may not read roles (identity.role.manage), branches is null when the list
@@ -50,6 +51,7 @@ export function UserForm({
   const { t } = useTranslation();
   const edit = user !== undefined;
   const r = useRunner();
+  const fc = useFieldRules(edit ? 'users.edit' : 'users.create');
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [username, setUsername] = useState('');
   const [mobile, setMobile] = useState(user?.mobile ?? '');
@@ -66,7 +68,7 @@ export function UserForm({
     mobile: (!edit || normalizeMobile(mobile) !== user.mobile) && !validMobile(mobile),
     email: !validEmail(email),
     roles: !edit && roleIds.length === 0,
-    branches: branches !== null && !allBranches && branchIds.length === 0,
+    branches: branches !== null && fc.shown('branchIds') && !fc.off('branchIds') && !allBranches && branchIds.length === 0,
   };
   const bad = Object.values(errs).some(Boolean);
 
@@ -93,12 +95,20 @@ export function UserForm({
     }
     return b;
   }
-  const body = build();
+  const body = fc.strip(build());
+  const missing = fc.missing(
+    {
+      email,
+      ...(edit ? {} : { allBranches }),
+      ...(allBranches ? {} : { branchIds }),
+    },
+    { email: t('usr.emailLabel'), allBranches: t('usr.allBranchesLabel'), branchIds: t('usr.branchAccess') },
+  );
   const nothing = edit && Object.keys(body).length === 0;
 
   const submit = () => {
     setTouched(true);
-    if (bad || nothing) return;
+    if (bad || nothing || missing.length > 0) return;
     const key = r.idem.keyFor(
       `${edit ? `edit|${user.id}|${user.version}` : 'create'}|${JSON.stringify(body)}`,
     );
@@ -139,13 +149,15 @@ export function UserForm({
         keyboard="phone-pad"
         error={touched && errs.mobile ? t('usr.badMobile') : null}
       />
-      <Field
-        label={t('usr.emailLabel')}
-        value={email}
-        onChange={setEmail}
-        keyboard="email-address"
-        error={touched && errs.email ? t('usr.badEmail') : null}
-      />
+      {fc.wrap('email', t('usr.emailLabel'), (label) => (
+        <Field
+          label={label}
+          value={email}
+          onChange={setEmail}
+          keyboard="email-address"
+          error={touched && errs.email ? t('usr.badEmail') : null}
+        />
+      ))}
       {!edit && email.trim() === '' ? <Text style={k.sub}>{t('usr.emailNeeded')}</Text> : null}
 
       <Text style={k.name}>{t('usr.rolesLabel')}</Text>
@@ -164,19 +176,26 @@ export function UserForm({
       {touched && errs.roles ? <Text style={k.error}>{t('usr.badRoles')}</Text> : null}
 
       <Text style={k.name}>{t('usr.branchAccess')}</Text>
-      <Check label={t('usr.allBranchesLabel')} value={allBranches} onChange={setAllBranches} />
+      {fc.wrap('allBranches', t('usr.allBranchesLabel'), (label) => (
+        <Check label={label} value={allBranches} onChange={setAllBranches} />
+      ))}
       {!allBranches && branches === null ? <Text style={k.sub}>{t('usr.branchesUnavailable')}</Text> : null}
       {!allBranches && branches !== null
-        ? branches.map((b) => (
-            <Check
-              key={b.id}
-              label={b.name}
-              value={branchIds.includes(b.id)}
-              onChange={() => setBranchIds(toggleId(branchIds, b.id))}
-            />
+        ? fc.wrap('branchIds', t('usr.branchAccess'), () => (
+            <>
+              {branches.map((b) => (
+                <Check
+                  key={b.id}
+                  label={b.name}
+                  value={branchIds.includes(b.id)}
+                  onChange={() => setBranchIds(toggleId(branchIds, b.id))}
+                />
+              ))}
+            </>
           ))
         : null}
       {touched && errs.branches ? <Text style={k.error}>{t('usr.badBranches')}</Text> : null}
+      <Missing names={missing} />
 
       <Button
         label={edit ? t('usr.saveUser') : t('usr.createUser')}

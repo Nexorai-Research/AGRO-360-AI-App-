@@ -60,7 +60,7 @@ export function ComplianceSettingsCard() {
   const q = useQuery({
     queryKey: ['cmp', userId, 'settings'],
     queryFn: ({ signal }) => client!.get<ComplianceSettings>('/compliance/settings', { signal }),
-    enabled: client !== null && me !== null && can('compliance.gst.view'),
+    enabled: client !== null && me !== null && can('compliance.settings.view'),
     retry: (n, e) => isNetwork(e) && n < 1,
   });
   // shown only when the answer has the settings shape (an older server or another answer must not break the hub)

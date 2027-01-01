@@ -41,3 +41,17 @@ export function rangeError(from: string, to: string, today: string): RangeError 
   if (f < earliestDay(today)) return 'old';
   return null;
 }
+
+export type QuickId = 'today' | 'month' | 'lastMonth';
+/** The web's quick choices that are calendar ranges (today, this month, last month), cut to the days still kept. */
+export function quickPeriods(today: string): { id: QuickId; from: string; to: string }[] {
+  const first = (day: string) => `${day.slice(0, 7)}-01`;
+  const lastEnd = addDays(first(today), -1);
+  const earliest = earliestDay(today);
+  const from = (day: string) => (day < earliest ? earliest : day);
+  return [
+    { id: 'today', from: today, to: today },
+    { id: 'month', from: from(first(today)), to: today },
+    { id: 'lastMonth', from: from(first(lastEnd)), to: lastEnd },
+  ];
+}

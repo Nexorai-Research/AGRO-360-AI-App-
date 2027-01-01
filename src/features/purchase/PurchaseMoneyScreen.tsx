@@ -16,9 +16,22 @@ import {
   fetchPayments,
   fetchReturns,
   type MoneyKind,
+  type Payment,
 } from './money-api';
+import { ListFilters } from '../lists/ListFilters';
+import { distinct, emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
 
 const KINDS: MoneyKind[] = ['bills', 'payments', 'returns', 'ageing'];
+
+/** Search and filters of the web's supplier payments list: number, supplier, reference; mode, allocation, date. */
+export const paymentAccessors = {
+  text: (p: Payment) => `${p.number} ${p.supplierName} ${p.reference ?? ''}`,
+  date: (p: Payment) => p.paymentDate,
+  pick: {
+    mode: (p: Payment) => p.modeCode,
+    allocation: (p: Payment) => (dec(p.advance).gt(0) ? 'ADVANCE' : 'SETTLED'),
+  },
+};
 
 export default function PurchaseMoneyScreen() {
   const { t } = useTranslation();
@@ -27,6 +40,7 @@ export default function PurchaseMoneyScreen() {
   const allowed = KINDS.filter((k) => can(MONEY_PERM[k]));
   const [pick, setPick] = useState<MoneyKind>('bills');
   const [openOnly, setOpenOnly] = useState<'open' | 'all'>('open');
+  const [filter, setFilter] = useState<ListFilter>(emptyFilter());
   const kind: MoneyKind = allowed.includes(pick) ? pick : (allowed[0] ?? 'bills');
   const userId = me?.userId ?? '';
   const common = {
@@ -104,10 +118,34 @@ export default function PurchaseMoneyScreen() {
             <ReadBox {...common} queryKey={key('payments')} load={(c, s) => fetchPayments(c, s)}>
               {(d) => (
                 <>
+                  <ListFilters
+                    value={filter}
+                    onChange={setFilter}
+                    searchLabel={t('wp57.paymentSearch')}
+                    selects={[
+                      {
+                        key: 'mode',
+                        label: t('wp57.mode'),
+                        options: distinct(d, (p) => p.modeCode).map((m) => ({ id: m, label: m })),
+                      },
+                      {
+                        key: 'allocation',
+                        label: t('wp57.allocation'),
+                        options: [
+                          { id: 'ADVANCE', label: t('wp57.hasAdvance') },
+                          { id: 'SETTLED', label: t('wp57.settled') },
+                        ],
+                      },
+                    ]}
+                    dates
+                  />
                   {d.length === 0 ? (
                     <StateView state="empty" message={t('purchaseMoney.emptyPayments')} />
                   ) : null}
-                  {d.map((p) => (
+                  {d.length > 0 && filterRows(d, filter, paymentAccessors).length === 0 ? (
+                    <Text style={kit.sub}>{t('wp31.noMatch')}</Text>
+                  ) : null}
+                  {filterRows(d, filter, paymentAccessors).map((p) => (
                     <Card key={p.id}>
                       <Text style={kit.name}>{p.supplierName}</Text>
                       <Text style={kit.sub}>

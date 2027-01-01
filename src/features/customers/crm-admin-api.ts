@@ -6,6 +6,9 @@ import type { ApiClient } from '../../api/client';
 
 export const CRMPERM = {
   view: 'customer.view',
+  villagesPage: 'territory.view',
+  toolsPage: 'customer.tools.view',
+  engagementPage: 'crm.engagement.view',
   territoryManage: 'territory.manage',
   territoryAssign: 'territory.assign',
   crop: 'customer.crop',

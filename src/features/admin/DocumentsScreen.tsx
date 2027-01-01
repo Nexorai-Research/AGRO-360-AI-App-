@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { ConfirmBox } from '@/ui/ConfirmBox';
 import { useState } from 'react';
 import { ScrollView, Text, TextInput } from 'react-native';
@@ -18,6 +19,7 @@ import {
 import { DocActions, DocDashboard, UploadForm } from './DocAdmin';
 import { Card, Chips, failText, isNetwork, k, queryState, useAccess, useIdemKey } from './kit';
 import { formatBytes } from './logic';
+import { ClearFilters } from '../lists/ListFilters';
 
 /** List, upload, replace, versions and download. Files live in the server database for now (storage decision M02-OD-14 is open). */
 export default function DocumentsScreen() {
@@ -131,6 +133,7 @@ export default function DocumentsScreen() {
         style={k.input}
       />
       <Button kind="ghost" label={t('documents.searchNow')} onPress={() => setQ(text)} />
+      <FilterBox active={status !== '' || category !== ''}>
       <Chips
         value={status}
         label={t('documents.statusFilter')}
@@ -148,6 +151,11 @@ export default function DocumentsScreen() {
           ['', t('documents.allCategories')],
           ...DOC_CATEGORIES.map((c): [string, string] => [c, t(`documents.category.${c}`)]),
         ]}
+      />
+      </FilterBox>
+      <ClearFilters
+        show={text !== '' || q !== '' || category !== '' || status !== ''}
+        onClear={() => (setText(''), setQ(''), setCategory(''), setStatus(''))}
       />
       {rows.length === 0 ? <StateView state="empty" message={t('documents.empty')} /> : null}
       {rows.map((d) => (

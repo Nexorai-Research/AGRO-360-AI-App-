@@ -5,6 +5,8 @@ import type { Amount } from '@/money';
 // screen apps/web/src/pages/inventory.js. No OpenAPI file exists yet. Permissions only hide things; the server checks every call.
 export const PERM = {
   view: 'inventory.view',
+  adjustView: 'inventory.adjust.view',
+  transferView: 'inventory.transfer.view',
   adjust: 'inventory.adjust.create',
   approve: 'inventory.adjust.approve',
   transfer: 'inventory.transfer',

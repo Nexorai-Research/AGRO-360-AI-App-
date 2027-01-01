@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { dec, formatINR } from '@/money';
 import { Button } from '@/ui/Button';
 import { todayIST } from '../collections/receipt';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { StateView } from '../stock/StateView';
 import { checkAmount, checkInstallments, isDate, isPeriod, shortDate, type AmountError } from '../hr/logic';
 import { P, fetchAdvanceDesk, fetchAdvanceLedger, fetchEmployees, stfKey, type AdvanceRow } from './api';
@@ -219,6 +220,8 @@ function NewAdvance({ w, onDone, onCancel }: { w: Write; onDone: () => void; onC
     .slice(0, 8);
   const err = amount === '' ? null : checkAmount(amount);
   const valid = emp !== '' && amount !== '' && err === null && checkInstallments(count) && isPeriod(start);
+  const fc = useFieldRules('advances.create');
+  const missing = fc.missing({ reason }, { reason: t('advances.reason') });
   const per = valid ? dec(amount.trim()).div(count.trim()).toFixed(2, Decimal.ROUND_UP) : null;
   return (
     <Card>
@@ -251,22 +254,25 @@ function NewAdvance({ w, onDone, onCancel }: { w: Write; onDone: () => void; onC
         placeholder="YYYY-MM"
         error={start !== '' && !isPeriod(start) ? t('advances.badPeriod') : null}
       />
-      <Field label={t('advances.reason')} value={reason} onChange={setReason} />
+      {fc.wrap('reason', t('advances.reason'), (label) => (
+        <Field label={label} value={reason} onChange={setReason} />
+      ))}
       {per ? <Text style={kit.sub}>{t('advances.perInstallment', { amount: formatINR(per) })}</Text> : null}
+      <Missing names={missing} />
       <Button
         label={t('advances.submit')}
-        disabled={w.busy || !valid}
+        disabled={w.busy || !valid || missing.length > 0}
         onPress={() =>
           void w.send(
             'POST',
             '/hr/advances',
-            {
+            fc.strip({
               employeeId: emp,
               amount: dec(amount.trim()).toFixed(2),
               installments: Number(count),
               startPeriod: start.trim(),
               ...(reason.trim() ? { reason: reason.trim() } : {}),
-            },
+            }),
             t('advances.requested'),
             onDone,
           )

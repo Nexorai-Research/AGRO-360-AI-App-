@@ -39,7 +39,7 @@ beforeEach(async () => {
     userId: 'u1',
     tenantId: 't1',
     roles: [],
-    permissions: ['customer.view', 'privacy.consent.manage', 'crm.loyalty.manage'],
+    permissions: ['customer.view', 'crm.engagement.view', 'privacy.consent.manage', 'crm.loyalty.manage'],
   };
   qc = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retryDelay: 0 } } });
   await setLanguage('en');

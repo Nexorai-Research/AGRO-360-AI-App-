@@ -134,7 +134,7 @@ const s = StyleSheet.create({
   ok: { fontSize: 16, color: colors.ok, fontWeight: '600' },
   warn: { fontSize: 15, color: colors.warn },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 48, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.line, justifyContent: 'center', backgroundColor: colors.card },
+  chip: { minHeight: 48, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: colors.edge, justifyContent: 'center', backgroundColor: colors.card },
   chipOn: { backgroundColor: colors.brand, borderColor: colors.brand },
   chipTxt: { fontSize: 15, color: colors.ink },
   chipTxtOn: { color: colors.brandInk, fontWeight: '600' },

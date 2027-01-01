@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { ApiError, errorMessage, type ErrorMessage } from '@/api/errors';
 import { Button } from '@/ui/Button';
 import { Card, Check, Chips, Field, Notice, kit, useActionKey } from '@/ui/kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { StateView } from '../stock/StateView';
 import { newId } from '@/device';
 import {
@@ -73,6 +74,26 @@ function CustomerForm({ customer }: { customer: CustomerFull | null }) {
   const withLand = creating && can('customer.farm');
   const [land, setLand] = useState<LandDraft>(emptyLand());
 
+  const fc = useFieldRules(creating ? 'customers.create' : 'customers.edit');
+  const missing = fc.missing(
+    {
+      altMobile: d.altMobile,
+      village: d.village,
+      categoryId: d.categoryId,
+      language: d.language,
+      gstin: d.gstin,
+      sharedMobile: d.sharedMobile,
+    },
+    {
+      altMobile: t('customers.altMobile'),
+      village: t('customers.village'),
+      categoryId: t('customers.category'),
+      language: t('customers.form.language'),
+      gstin: t('customers.gstin'),
+      sharedMobile: t('customers.form.sharedMobile'),
+    },
+  );
+
   const cats = useQuery({
     queryKey: ['customers', me?.tenantId ?? '', me?.userId ?? '', 'categories'],
     queryFn: ({ signal }) => fetchCustomerCategories(client!, signal),
@@ -94,7 +115,8 @@ function CustomerForm({ customer }: { customer: CustomerFull | null }) {
     setErrors(e);
     if (Object.keys(e).length > 0) return;
     if (withLand && landError(land)) return;
-    const changes = toBody(d, customer);
+    if (missing.length > 0) return;
+    const changes = fc.strip(toBody(d, customer));
     if (!creating && !isChanged(changes)) {
       setFailure({ key: 'customers.form.nothingChanged', params: { code: 'NOCHANGE' } });
       return;
@@ -167,24 +189,21 @@ function CustomerForm({ customer }: { customer: CustomerFull | null }) {
         keyboard="phone-pad"
         error={err('mobile')}
       />
-      <Field
-        label={t('customers.altMobile')}
-        value={d.altMobile}
-        onChange={(v) => set('altMobile', v)}
-        keyboard="phone-pad"
-        error={err('altMobile')}
-      />
-      <Check
-        label={t('customers.form.sharedMobile')}
-        value={d.sharedMobile}
-        onChange={(v) => set('sharedMobile', v)}
-      />
-      <Field
-        label={t('customers.village')}
-        value={d.village}
-        onChange={(v) => set('village', v)}
-        error={err('village')}
-      />
+      {fc.wrap('altMobile', t('customers.altMobile'), (label) => (
+        <Field
+          label={label}
+          value={d.altMobile}
+          onChange={(v) => set('altMobile', v)}
+          keyboard="phone-pad"
+          error={err('altMobile')}
+        />
+      ))}
+      {fc.wrap('sharedMobile', t('customers.form.sharedMobile'), (label) => (
+        <Check label={label} value={d.sharedMobile} onChange={(v) => set('sharedMobile', v)} />
+      ))}
+      {fc.wrap('village', t('customers.village'), (label) => (
+        <Field label={label} value={d.village} onChange={(v) => set('village', v)} error={err('village')} />
+      ))}
       <Field
         label={t('customers.form.taluka')}
         value={d.taluka}
@@ -211,24 +230,25 @@ function CustomerForm({ customer }: { customer: CustomerFull | null }) {
         keyboard="number-pad"
         error={err('pin')}
       />
-      <Field
-        label={t('customers.gstin')}
-        value={d.gstin}
-        onChange={(v) => set('gstin', v)}
-        error={err('gstin')}
-      />
-      <Chips
-        label={t('customers.category')}
-        options={(cats.data ?? []).map((c) => ({ id: c.id, label: c.name }))}
-        value={d.categoryId}
-        onChange={(v) => set('categoryId', v)}
-      />
-      <Chips
-        label={t('customers.form.language')}
-        options={LANGS.map((l) => ({ id: l, label: t(`customers.form.lang.${l}`) }))}
-        value={d.language as 'en'}
-        onChange={(v) => set('language', v)}
-      />
+      {fc.wrap('gstin', t('customers.gstin'), (label) => (
+        <Field label={label} value={d.gstin} onChange={(v) => set('gstin', v)} error={err('gstin')} />
+      ))}
+      {fc.wrap('categoryId', t('customers.category'), (label) => (
+        <Chips
+          label={label}
+          options={(cats.data ?? []).map((c) => ({ id: c.id, label: c.name }))}
+          value={d.categoryId}
+          onChange={(v) => set('categoryId', v)}
+        />
+      ))}
+      {fc.wrap('language', t('customers.form.language'), (label) => (
+        <Chips
+          label={label}
+          options={LANGS.map((l) => ({ id: l, label: t(`customers.form.lang.${l}`) }))}
+          value={d.language as 'en'}
+          onChange={(v) => set('language', v)}
+        />
+      ))}
       {withLand ? (
         <Card>
           <RegisterLandFields
@@ -251,6 +271,7 @@ function CustomerForm({ customer }: { customer: CustomerFull | null }) {
           <Button label={t('customers.form.createAnyway')} disabled={busy} onPress={() => void save(true)} />
         </Card>
       ) : null}
+      <Missing names={missing} />
       <Button
         label={busy ? t('common.loading') : t('customers.form.save')}
         disabled={busy}

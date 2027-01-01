@@ -25,6 +25,7 @@ import {
   type PlotDraft,
 } from './farm-api';
 import { fetchFarms } from './more-api';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 const emptyFarm: FarmDraft = { name: '', ownership: 'OWNED', areaValue: '', areaUnit: 'ACRE' };
 const emptyPlot: PlotDraft = {
@@ -49,6 +50,8 @@ export function FarmEditor({ customerId }: { customerId: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorMessage | null>(null);
+  const farmFc = useFieldRules(mode === 'farm' ? 'farms.create' : null);
+  const plotFc = useFieldRules(mode === 'plot' ? 'plots.create' : null);
   const [key, setKey] = useState<{ k: string; fp: string } | null>(null);
   const keyFor = (fp: string) => {
     if (key && key.fp === fp) return key.k;
@@ -63,6 +66,15 @@ export function FarmEditor({ customerId }: { customerId: string }) {
   });
   if (!allowed) return null;
   const active = (farms.data ?? []).filter((f) => f.status === 'ACTIVE');
+  const missing =
+    mode === 'farm'
+      ? farmFc.missing({ ownership: farm.ownership }, { ownership: t('farm.ownership') })
+      : mode === 'plot'
+        ? plotFc.missing(
+            { soilType: plot.soilType, irrigationSource: plot.irrigationSource },
+            { soilType: t('farm.soil'), irrigationSource: t('farm.irrigation') },
+          )
+        : [];
 
   const open = (m: 'farm' | 'plot' | 'archive') => {
     setMode(m);
@@ -120,12 +132,14 @@ export function FarmEditor({ customerId }: { customerId: string }) {
           {mode === 'farm' ? (
             <>
               {input(t('farm.name'), farm.name, (v) => setFarm({ ...farm, name: v }))}
-              <Chips
-                label={t('farm.ownership')}
-                options={OWNERSHIPS.map((o) => ({ id: o as string, label: t(`customers.more.own.${o}`) }))}
-                value={farm.ownership}
-                onChange={(v) => setFarm({ ...farm, ownership: v })}
-              />
+              {farmFc.wrap('ownership', t('farm.ownership'), (label) => (
+                <Chips
+                  label={label}
+                  options={OWNERSHIPS.map((o) => ({ id: o as string, label: t(`customers.more.own.${o}`) }))}
+                  value={farm.ownership}
+                  onChange={(v) => setFarm({ ...farm, ownership: v })}
+                />
+              ))}
               {input(t('farm.area'), farm.areaValue, (v) => setFarm({ ...farm, areaValue: v }), true)}
               <Chips
                 label={t('farm.unitLabel')}
@@ -157,18 +171,22 @@ export function FarmEditor({ customerId }: { customerId: string }) {
               {plot.areaValue !== '' && !plotOk({ ...plot, farmId: 'x', name: 'x' }) ? (
                 <Text style={s.error}>{t('farm.badArea')}</Text>
               ) : null}
-              <Chips
-                label={t('farm.soil')}
-                options={SOIL_TYPES.map((o) => ({ id: o as string, label: t(`farm.soilType.${o}`) }))}
-                value={plot.soilType}
-                onChange={(v) => setPlot({ ...plot, soilType: v })}
-              />
-              <Chips
-                label={t('farm.irrigation')}
-                options={IRRIGATION_SOURCES.map((o) => ({ id: o as string, label: t(`farm.irr.${o}`) }))}
-                value={plot.irrigationSource}
-                onChange={(v) => setPlot({ ...plot, irrigationSource: v })}
-              />
+              {plotFc.wrap('soilType', t('farm.soil'), (label) => (
+                <Chips
+                  label={label}
+                  options={SOIL_TYPES.map((o) => ({ id: o as string, label: t(`farm.soilType.${o}`) }))}
+                  value={plot.soilType}
+                  onChange={(v) => setPlot({ ...plot, soilType: v })}
+                />
+              ))}
+              {plotFc.wrap('irrigationSource', t('farm.irrigation'), (label) => (
+                <Chips
+                  label={label}
+                  options={IRRIGATION_SOURCES.map((o) => ({ id: o as string, label: t(`farm.irr.${o}`) }))}
+                  value={plot.irrigationSource}
+                  onChange={(v) => setPlot({ ...plot, irrigationSource: v })}
+                />
+              ))}
             </>
           ) : null}
           {mode === 'archive' ? (
@@ -184,22 +202,25 @@ export function FarmEditor({ customerId }: { customerId: string }) {
               {t(failure.key, { ...failure.params, correlationId: failure.params.correlationId ?? '-' })}
             </Text>
           ) : null}
+          <Missing names={missing} />
           <Button
             label={t(
               mode === 'farm' ? 'farm.saveFarm' : mode === 'plot' ? 'farm.savePlot' : 'farm.archiveNow',
             )}
             disabled={
-              busy || (mode === 'farm' ? !farmOk(farm) : mode === 'plot' ? !plotOk(plot) : archiveId === '')
+              busy ||
+              missing.length > 0 ||
+              (mode === 'farm' ? !farmOk(farm) : mode === 'plot' ? !plotOk(plot) : archiveId === '')
             }
             onPress={() => {
               if (mode === 'farm') {
-                const body = farmBody(farm);
+                const body = farmFc.strip(farmBody(farm));
                 void run(
                   () => createFarm(client!, customerId, body, keyFor(`f|${JSON.stringify(body)}`)),
                   t('farm.farmSaved'),
                 );
               } else if (mode === 'plot') {
-                const body = plotBody(plot);
+                const body = plotFc.strip(plotBody(plot));
                 void run(
                   () => createPlot(client!, customerId, body, keyFor(`p|${JSON.stringify(body)}`)),
                   t('farm.plotSaved'),

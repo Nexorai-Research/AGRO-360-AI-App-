@@ -7,6 +7,7 @@ const get = jest.fn();
 const post = jest.fn();
 let ctx: ToolCtx;
 const confirm = jest.fn();
+const propose = jest.fn();
 const go = jest.fn();
 const openCustomer = jest.fn();
 const setLang = jest.fn();
@@ -14,9 +15,10 @@ const signOut = jest.fn();
 let perms: string[];
 
 beforeEach(() => {
-  [get, post, confirm, go, openCustomer, setLang, signOut].forEach((m) => m.mockReset());
+  [get, post, confirm, propose, go, openCustomer, setLang, signOut].forEach((m) => m.mockReset());
   perms = ['customer.create', 'receipt.create'];
   confirm.mockResolvedValue(true);
+  propose.mockResolvedValue({ status: 'done', ref: CID });
   ctx = {
     client: { get, post } as unknown as ToolCtx['client'],
     can: (p) => perms.includes(p),
@@ -25,8 +27,8 @@ beforeEach(() => {
     openCustomer,
     setLang,
     signOut,
-    today: () => '2026-11-13',
-    writesAllowed: async () => true,
+    propose,
+    words: () => '',
   };
 });
 
@@ -124,43 +126,42 @@ describe('add_customer', () => {
     );
     expect(post).not.toHaveBeenCalled();
   });
-  test('No keeps the data unchanged', async () => {
-    confirm.mockResolvedValue(false);
+  test('a No on the card is reported as nothing changed', async () => {
+    propose.mockResolvedValue({ status: 'cancelled' });
     expect(await makeTools(ctx).add_customer!({ name: 'Ramesh', mobile: '9876543210' })).toContain(
       'Nothing was changed',
     );
     expect(post).not.toHaveBeenCalled();
   });
-  test('Yes posts once with an Idempotency-Key and no tenant id', async () => {
-    post.mockResolvedValue({ id: CID });
+  test('goes through the proposal, never a direct write, and gives back the id only', async () => {
     const out = await makeTools(ctx).add_customer!({
       name: 'Ramesh',
       mobile: '9876543210',
       village: 'Sonai',
     });
-    expect(out).toContain(CID);
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(post).toHaveBeenCalledWith('/customers', {
-      body: { name: 'Ramesh', mobile: '9876543210', village: 'Sonai' },
-      idempotencyKey: 'key-1',
-    });
+    expect(out).toBe(`Customer created (id ${CID}).`);
+    expect(propose).toHaveBeenCalledWith(
+      'customer.create',
+      { name: 'Ramesh', mobile: '9876543210', village: 'Sonai' },
+      { title: 'Add customer Ramesh?', label: 'Add customer' },
+    );
+    expect(post).not.toHaveBeenCalled();
   });
 });
 
 describe('record_payment', () => {
-  const branches = { items: [{ id: 'b-1', status: 'ACTIVE' }] };
+  const branches = { items: [{ id: 'b-1', name: 'Main', status: 'ACTIVE' }] };
   beforeEach(() => {
     get.mockImplementation((p: string) =>
       Promise.resolve(p === '/branches' ? branches : { id: CID, name: 'Ramesh', mobile: '9876543210' }),
     );
-    post.mockResolvedValue({ id: 'r-1' });
   });
   test('refused without permission', async () => {
     perms = [];
     expect(await makeTools(ctx).record_payment!({ customerId: CID, amount: 500, mode: 'CASH' })).toContain(
       'Refused',
     );
-    expect(post).not.toHaveBeenCalled();
+    expect(propose).not.toHaveBeenCalled();
   });
   test('bad amount or mode never reaches the server', async () => {
     const t = makeTools(ctx);
@@ -169,29 +170,16 @@ describe('record_payment', () => {
     expect(await t.record_payment!({ customerId: CID, amount: 10, mode: 'CREDIT' })).toContain(
       'payment mode',
     );
-    expect(post).not.toHaveBeenCalled();
+    expect(propose).not.toHaveBeenCalled();
   });
-  test('shows the name read from the API, and No changes nothing', async () => {
-    confirm.mockResolvedValue(false);
-    const out = await makeTools(ctx).record_payment!({ customerId: CID, amount: 500, mode: 'CASH' });
-    expect(out).toContain('Nothing was changed');
-    expect(confirm.mock.calls[0][0]).toContain('Ramesh');
-    expect(confirm.mock.calls[0][1]).toContainEqual(['Amount', '₹500.00']);
-    expect(post).not.toHaveBeenCalled();
-  });
-  test('Yes posts the amount as a string with the key, India date, first active branch', async () => {
+  test('proposes the amount as a string, with the name read from the API on the card', async () => {
     await makeTools(ctx).record_payment!({ customerId: CID, amount: 500, mode: 'UPI', reference: 'T1' });
-    expect(post).toHaveBeenCalledWith('/receipts', {
-      body: {
-        customerId: CID,
-        branchId: 'b-1',
-        modeCode: 'UPI',
-        amount: '500.00',
-        receiptDate: '2026-11-13',
-        reference: 'T1',
-      },
-      idempotencyKey: 'key-1',
-    });
+    expect(propose).toHaveBeenCalledWith(
+      'receipt.create',
+      { customerId: CID, branchId: 'b-1', modeCode: 'UPI', amount: '500.00', reference: 'T1' },
+      expect.objectContaining({ title: expect.stringContaining('Ramesh') }),
+    );
+    expect(post).not.toHaveBeenCalled();
   });
 });
 

@@ -6,8 +6,10 @@ import { router } from 'expo-router';
 import type { ApiClient } from '@/api/client';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/ui/Button';
+import { CopyButton } from '@/ui/CopyButton';
 import { StateView } from '../stock/StateView';
 import { PLATFORM_ROLES, isPlatformUser } from './roles';
+import { StatePicker } from './StatePicker';
 import {
   loginMessage,
   loginStateKey,
@@ -200,7 +202,7 @@ const Page = ({ title, hint, children }: { title: string; hint?: string; childre
 );
 
 // ---- the owner's login (phase 26) -------------------------------------------------------------------------------------------------
-/** The login id and the one-time password of a franchise owner. The web shows them once after creating or issuing; the phone offers Share instead of Copy. */
+/** The login id and the one-time password of a franchise owner, with Copy buttons like the web, and Share. */
 export function CredentialsCard({
   c,
   name,
@@ -223,8 +225,14 @@ export function CredentialsCard({
         <>
           <Text style={kit.sub}>{t('wp26.cred.intro', { name })}</Text>
           <Line label={t('wp26.cred.loginId')} value={c.loginId!} strong />
+          <CopyButton label={t('wp56.copy.loginId')} value={c.loginId!} />
           <Line label={t('wp26.cred.password')} value={c.temporaryPassword!} strong />
+          <CopyButton label={t('wp56.copy.password')} value={c.temporaryPassword!} />
           <Text style={kit.sub}>{t(again ? 'wp26.cred.againNote' : 'wp26.cred.onceNote')}</Text>
+          <CopyButton
+            label={t('wp56.copy.both')}
+            value={loginMessage(c.loginId!, c.temporaryPassword!)}
+          />
           <Button
             kind="ghost"
             label={t('wp26.cred.share')}
@@ -287,12 +295,13 @@ function NewFranchiseForm({ onDone }: { onDone: () => void }) {
     <Card>
       <Text style={kit.name}>{t('wp12.fr.newTitle')}</Text>
       <Text style={kit.sub}>{t('wp12.fr.newHint')}</Text>
-      {text.map((k) => (
-        <Field key={k} label={t(`wp12.fr.f.${k}`)} value={f[k]} onChange={set(k)} error={bad(k)} />
-      ))}
-      {/^\d{2}$/.test(f.stateCode.trim()) ? (
-        <Text style={kit.sub}>{stateName(f.stateCode.trim())}</Text>
-      ) : null}
+      {text.map((k) =>
+        k === 'stateCode' ? (
+          <StatePicker key={k} label={t('wp12.fr.state')} value={f[k]} onChange={set(k)} error={bad(k)} />
+        ) : (
+          <Field key={k} label={t(`wp12.fr.f.${k}`)} value={f[k]} onChange={set(k)} error={bad(k)} />
+        ),
+      )}
       {act.failure ? <Notice tone="error" text={act.failure} /> : null}
       {made ? (
         <Notice
@@ -423,15 +432,26 @@ function FranchiseCard({ id, onClose }: { id: string; onClose: () => void }) {
   const a = d?.adminLogin ?? null;
   const lines = (s: FranchiseEdit) =>
     (['displayName', 'legalName', 'businessType', 'stateCode', 'city', 'address', 'gstin'] as const).map(
-      (k) => (
-        <Field
-          key={k}
-          label={t(k === 'address' ? 'wp26.edit.address' : `wp12.fr.f.${k}`)}
-          value={s[k]}
-          onChange={(v) => setEdit({ ...s, [k]: v })}
-          error={editErrors(s).includes(k) ? t(`wp12.fr.v.${k}`, { defaultValue: t('wp26.edit.bad') }) : null}
-        />
-      ),
+      (k) =>
+        k === 'stateCode' ? (
+          <StatePicker
+            key={k}
+            label={t('wp12.fr.state')}
+            value={s.stateCode}
+            onChange={(v) => setEdit({ ...s, stateCode: v })}
+            error={editErrors(s).includes(k) ? t('wp12.fr.v.stateCode') : null}
+          />
+        ) : (
+          <Field
+            key={k}
+            label={t(k === 'address' ? 'wp26.edit.address' : `wp12.fr.f.${k}`)}
+            value={s[k]}
+            onChange={(v) => setEdit({ ...s, [k]: v })}
+            error={
+              editErrors(s).includes(k) ? t(`wp12.fr.v.${k}`, { defaultValue: t('wp26.edit.bad') }) : null
+            }
+          />
+        ),
     );
   return (
     <Card>

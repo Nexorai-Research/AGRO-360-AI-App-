@@ -1,6 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { FilterBox } from '../src/ui/FilterBox';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useLocalSearchParams } from 'expo-router';
 import { ApiError, errorMessage } from '../src/api/errors';
 import { useAuth } from '../src/auth/AuthProvider';
 import { fetchProductByBarcode } from '../src/features/stock/api';
@@ -9,10 +11,13 @@ import { useBatches, useBranches, useDebounced, useStock, useWarehouses } from '
 import { Banner, StateView } from '../src/features/stock/StateView';
 import { BatchItem, StockItem } from '../src/features/stock/StockRows';
 import type { BatchRow, BatchView, StockRow } from '../src/features/stock/types';
+import { ClearFilters } from '../src/features/lists/ListFilters';
 import { Button } from '../src/ui/Button';
 import { colors, radius, lineStrong } from '../src/ui/theme';
 
 type Tab = 'stock' | 'batches';
+/** A batch / warehouse search loads the following pages itself, up to this many rows. */
+const SEARCH_ROWS = 2000;
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
@@ -34,8 +39,12 @@ export default function StockScreen() {
   const { client } = useAuth();
   const [tab, setTab] = useState<Tab>('stock');
   const [view, setView] = useState<BatchView>('withStock');
-  const [text, setText] = useState('');
+  // a tap on a biggest stock line on Home comes here already searched for that product
+  const params = useLocalSearchParams<{ q?: string }>();
+  const [text, setText] = useState(typeof params?.q === 'string' ? params.q : '');
   const q = useDebounced(text.trim());
+  const [place, setPlace] = useState('');
+  const needle = place.trim().toLowerCase();
   const [branch, setBranch] = useState<string | undefined>();
   const [warehouse, setWarehouse] = useState<string | undefined>();
   const [product, setProduct] = useState<{ id: string; name: string } | undefined>();
@@ -53,10 +62,27 @@ export default function StockScreen() {
   const batches = useBatches(client, view, { warehouse, product: product?.id }, tab === 'batches');
   const active = tab === 'stock' ? stock : batches;
 
-  const rows = useMemo<(StockRow | BatchRow)[]>(
+  const loaded = useMemo<(StockRow | BatchRow)[]>(
     () => (active.data?.pages ?? []).flatMap((p) => p.items as (StockRow | BatchRow)[]),
     [active.data],
   );
+  // The server search reads only the product code and name; the web also finds a batch, warehouse or branch.
+  const searching = tab === 'stock' && needle !== '';
+  const rows = useMemo(
+    () =>
+      searching
+        ? loaded.filter((r) => {
+            const x = r as StockRow;
+            return `${x.batchNo ?? ''} ${x.warehouseCode} ${x.branchName}`.toLowerCase().includes(needle);
+          })
+        : loaded,
+    [loaded, searching, needle],
+  );
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = active;
+  useEffect(() => {
+    if (searching && hasNextPage && !isFetchingNextPage && !isError && loaded.length < SEARCH_ROWS)
+      void fetchNextPage();
+  }, [searching, hasNextPage, isFetchingNextPage, isError, loaded.length, fetchNextPage]);
   const total = active.data?.pages[0]?.total ?? 0;
 
   const onScanned = useCallback(
@@ -83,7 +109,7 @@ export default function StockScreen() {
   const denied = err instanceof ApiError && err.status === 403;
   const offline = err instanceof ApiError && err.code === 'NETWORK';
   const m = err ? errorMessage(err) : null;
-  const hasData = rows.length > 0 || (active.data !== undefined && !active.isError);
+  const hasData = loaded.length > 0 || (active.data !== undefined && !active.isError);
   const asOf = active.dataUpdatedAt ? timeOf(active.dataUpdatedAt) : null;
 
   let body;
@@ -136,9 +162,12 @@ export default function StockScreen() {
         ListFooterComponent={
           <View>
             {active.isFetchingNextPage ? <Text style={s.foot}>{t('common.loading')}</Text> : null}
+            {searching && hasNextPage && loaded.length >= SEARCH_ROWS ? (
+              <Text style={s.foot}>{t('wp57.searchCapped', { count: loaded.length })}</Text>
+            ) : null}
             {rows.length > 0 ? (
               <Text style={s.foot}>
-                {t('stock.total', { count: total })}
+                {t('stock.total', { count: searching ? rows.length : total })}
                 {asOf ? ` · ${t('stock.asOf', { time: asOf })}` : ''}
               </Text>
             ) : null}
@@ -177,6 +206,32 @@ export default function StockScreen() {
         <Button label={t('stock.scan')} onPress={() => setScanning(true)} />
       </View>
 
+      <FilterBox active={Boolean(place)}>
+      {tab === 'stock' ? (
+        <View style={s.searchRow}>
+          <TextInput
+            value={place}
+            onChangeText={setPlace}
+            placeholder={t('wp57.placeSearch')}
+            accessibilityLabel={t('wp57.placeSearch')}
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={s.input}
+          />
+        </View>
+      ) : null}
+      </FilterBox>
+      <ClearFilters
+        show={Boolean(text || place || branch || warehouse || product)}
+        onClear={() => {
+          setText('');
+          setPlace('');
+          setBranch(undefined);
+          setWarehouse(undefined);
+          setProduct(undefined);
+        }}
+      />
+
       {product ? (
         <View style={s.row}>
           <Chip label={`${product.name}  ✕`} on onPress={() => setProduct(undefined)} />
@@ -184,6 +239,7 @@ export default function StockScreen() {
       ) : null}
       {scanError ? <Banner tone="danger" text={scanError} /> : null}
 
+      <FilterBox active={Boolean(branch || warehouse) || (tab === 'batches' && view !== 'withStock')}>
       {tab === 'batches' ? (
         <View style={s.row}>
           <Chip
@@ -226,6 +282,7 @@ export default function StockScreen() {
         </ScrollView>
       ) : null}
 
+      </FilterBox>
       <View style={s.body}>{body}</View>
 
       <BarcodeScanner
@@ -258,8 +315,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     justifyContent: 'center',
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     backgroundColor: colors.card,
   },
   chipOn: { backgroundColor: colors.brand, borderColor: colors.brand },

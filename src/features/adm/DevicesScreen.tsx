@@ -10,6 +10,7 @@ import { Chips, queryState } from '../admin/kit';
 import { P, PLATFORMS, admKey, fetchMyDevices, registerDevice, revokeMyDevice, type Platform } from './api';
 import { clearRegistration, readRegisteredId, saveRegistration } from './deviceReg';
 import { Banner, Card, k, useAccess, useRun } from './kit';
+import { Missing, useFieldRules } from './fieldcfg';
 import { validDeviceName, validDeviceReason } from './logic';
 
 const defaultPlatform = (): Platform => (RNPlatform.OS === 'ios' ? 'IOS' : 'ANDROID');
@@ -19,6 +20,7 @@ export default function DevicesScreen() {
   const { client, can, userId } = useAccess();
   const ready = client !== null && userId !== '' && can(P.session);
   const r = useRun(userId);
+  const fc = useFieldRules(can(P.session) ? 'devices.create' : null);
   const [name, setName] = useState('');
   const [platform, setPlatform] = useState<Platform>(defaultPlatform());
   const [revoking, setRevoking] = useState<{ id: string; reason: string } | null>(null);
@@ -40,11 +42,12 @@ export default function DevicesScreen() {
   const early = queryState(devices, t, t('dev.offline'));
   if (early) return early;
   const items = devices.data?.items ?? [];
+  const missing = fc.missing({ platform }, { platform: t('dev.platform') });
 
   const register = () =>
     void r.run(
       async () => {
-        const body = { name: name.trim(), platform };
+        const body = fc.strip({ name: name.trim(), platform });
         const out = await registerDevice(client!, body, r.idem.keyFor(`reg|${body.name}|${body.platform}`));
         // the key is shown by the server only once; it goes straight into secure storage
         const saved = await saveRegistration({ id: out.device.id, key: out.deviceKey });
@@ -75,13 +78,20 @@ export default function DevicesScreen() {
           onChange={setName}
           error={name !== '' && !validDeviceName(name) ? t('dev.badName') : null}
         />
-        <Chips
-          label={t('dev.platform')}
-          value={platform}
-          onChange={setPlatform}
-          options={PLATFORMS.map((p): [Platform, string] => [p, t(`dev.platforms.${p}`)])}
+        {fc.wrap('platform', t('dev.platform'), (label) => (
+          <Chips
+            label={label}
+            value={platform}
+            onChange={setPlatform}
+            options={PLATFORMS.map((p): [Platform, string] => [p, t(`dev.platforms.${p}`)])}
+          />
+        ))}
+        <Missing names={missing} />
+        <Button
+          label={t('dev.registerNow')}
+          disabled={r.busy || !validDeviceName(name) || missing.length > 0}
+          onPress={register}
         />
-        <Button label={t('dev.registerNow')} disabled={r.busy || !validDeviceName(name)} onPress={register} />
       </Card>
 
       {items.length === 0 ? <StateView state="empty" message={t('dev.empty')} /> : null}

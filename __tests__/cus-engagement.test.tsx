@@ -24,6 +24,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 const ALL = [
   'customer.view',
+  'crm.engagement.view',
   'crm.loyalty.manage',
   'privacy.consent.manage',
   'crm.calendar.manage',
@@ -171,7 +172,7 @@ describe('loyalty tiers', () => {
     expect(mockPost.mock.calls[0]![0]).toBe('/crm/loyalty/recompute');
   });
   test('without crm.loyalty.manage there are no write buttons', async () => {
-    mockMe.permissions = ['customer.view'];
+    mockMe.permissions = ['customer.view', 'crm.engagement.view'];
     await render(<EngagementScreen />, { wrapper });
     await screen.findByText('1. Silver');
     expect(screen.queryByLabelText('Add a tier')).toBeNull();
@@ -344,7 +345,7 @@ describe('complaint trends', () => {
     expect(mockPost.mock.calls[0]![1].idempotencyKey).toBeTruthy();
   });
   test('needs customer.complaint.resolve', async () => {
-    mockMe.permissions = ['customer.view'];
+    mockMe.permissions = ['customer.view', 'crm.engagement.view'];
     await render(<ComplaintInsightsScreen />, { wrapper });
     expect(await screen.findByText('You do not have permission to see this.')).toBeTruthy();
     expect(mockGet).not.toHaveBeenCalled();

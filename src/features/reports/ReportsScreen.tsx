@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -347,6 +348,7 @@ export default function ReportsScreen() {
             value={kind}
             onChange={setPick}
           />
+          <FilterBox active={false}>
           <Chips
             label={t('reports.period')}
             options={PERIODS.map((d) => ({ id: d, label: t('reports.lastDays', { count: Number(d) }) }))}
@@ -361,6 +363,7 @@ export default function ReportsScreen() {
               onChange={(g) => setGroups({ ...groups, [kind]: g })}
             />
           ) : null}
+          </FilterBox>
           <Text style={kit.sub}>
             {shortDate(range.from)} - {shortDate(range.to)}
           </Text>

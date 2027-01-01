@@ -19,6 +19,7 @@ import {
   waiveInterestLine,
 } from './api';
 import { validPeriodTo, validReasonText } from './logic';
+import { InterestCalculator } from './InterestCalculator';
 
 type Ask = { what: 'cancel' } | { what: 'waive'; lineId: string } | null;
 
@@ -104,6 +105,7 @@ export default function InterestScreen() {
       refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} />}
     >
       <Text style={k.title}>{t('crx.interest.title')}</Text>
+      <InterestCalculator />
       <Text style={k.sub}>{t('crx.interest.intro')}</Text>
       {s.msg ? <Notice tone="ok" text={s.msg} /> : null}
       {s.failure ? <Notice tone="error" text={s.failure} /> : null}

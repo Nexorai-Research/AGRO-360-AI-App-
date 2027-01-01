@@ -11,6 +11,7 @@ import { colors, radius, lineStrong, surface } from '@/ui/theme';
 import { BarcodeScanner } from '../stock/BarcodeScanner';
 import { StateView } from '../stock/StateView';
 import { todayIST } from '../collections/receipt';
+import { XPERM } from '../collections/extras-api';
 import {
   PERM,
   fetchBranches,
@@ -28,6 +29,8 @@ import {
   type ProductLite,
 } from './api';
 import LineExtras from './LineExtras';
+import BillExtras from './BillExtras';
+import { MIN_REASON, editCart, loadBillToEdit, postEditBill } from './counter-api';
 import {
   PERM2,
   RESERVE_PERM,
@@ -44,6 +47,9 @@ import {
   addProduct,
   applyReservation,
   changeFor,
+  chargeOk,
+  creditLeft,
+  reminderOk,
   checkPayment,
   createKeyKeeper,
   emptyCart,
@@ -66,6 +72,8 @@ import {
   searchOrCached,
   type Readiness,
 } from '../offline/offline';
+import { counterPromise, recordPromise } from '../collections/promise-flow';
+import { useReplaceAsk } from '../collections/ReplaceAsk';
 import { offlineKey } from '../offline/useOfflineSync';
 import type { Op } from '../offline/journal';
 
@@ -97,7 +105,11 @@ export function parseReorder(
   }
 }
 
-export default function PosScreen({ reorder }: { reorder?: string } = {}) {
+export default function PosScreen({
+  reorder,
+  editId,
+  editReason,
+}: { reorder?: string; editId?: string; editReason?: string } = {}) {
   const { t } = useTranslation();
   const { me, client } = useAuth();
   const userId = me?.userId ?? '';
@@ -125,6 +137,7 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
   const [lostAnswer, setLostAnswer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<InvoiceResult | null>(null);
+  const [replaced, setReplaced] = useState<string | null>(null);
   const [savedOffline, setSavedOffline] = useState<Op | null>(null);
   const [offlineReady, setOfflineReady] = useState<Readiness | null>(null);
   const [holdLabel, setHoldLabel] = useState<string | null>(null);
@@ -147,6 +160,11 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
 
   const keeper = useRef(createKeyKeeper(newId));
   const sending = useRef(false);
+  // web parity 58: "the customer promises to pay by this date", recorded once the bill is saved
+  const [promised, setPromised] = useState(false);
+  const [promiseNote, setPromiseNote] = useState<string | null>(null);
+  const [promising, setPromising] = useState(false);
+  const replace = useReplaceAsk();
   const seq = useRef(0);
 
   const q = useDebounced(search.trim(), 300);
@@ -208,7 +226,8 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
 
   // The server prices the bill (tax, round-off, place of supply). Only the newest answer may draw the total, and an answer
   // for an older cart is ignored because it is matched to the exact request body.
-  const priceable = ready && !!client && effective.lines.length > 0 && !lineErr && !!branchId;
+  const chargesOk = chargeOk(effective.freight) && chargeOk(effective.postage);
+  const priceable = ready && !!client && effective.lines.length > 0 && !lineErr && chargesOk && !!branchId;
   const body = JSON.stringify(toInvoiceBody(effective, billDate));
   useEffect(() => {
     if (!priceable || !client) return;
@@ -293,10 +312,35 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
     })();
   }, [reorder, client, branchId, wh0, t]);
 
+  // web parity 48: "Edit bill" from the invoices list puts that bill's customer and lines on the counter, once
+  const editDone = useRef(false);
+  const mayEdit = me?.permissions === undefined || me.permissions.includes(PERM2.cancel);
+  useEffect(() => {
+    const why = editReason?.trim() ?? '';
+    if (editDone.current || !editId || !client || !ready || !mayEdit || why.length < MIN_REASON) return;
+    editDone.current = true;
+    void loadBillToEdit(client, editId)
+      .then(({ bill, customer: c }) => {
+        if (bill.status !== 'FINALIZED' || (bill.returns ?? []).length) {
+          setNote(t('wp48.cannotEdit'));
+          return;
+        }
+        setCustomer(c);
+        setCart(editCart(bill, why));
+        setNote(null);
+      })
+      .catch((e) => {
+        const m = errorMessage(e);
+        setNote(t(m.key, { ...m.params, correlationId: m.params.correlationId ?? '-' }));
+      });
+  }, [editId, editReason, client, ready, mayEdit, t]);
+
   // web parity 14: no network to price the bill. It can be saved to the journal and booked by the server later, but only when no
   // online attempt was made for this bill (a lost answer is retried online with the same key, never saved a second time offline).
   const offlineMode = !!current?.offline && !lostAnswer;
-  const estimate = offlineMode ? estimateTotal(effective.lines, effective.billDiscountPct) : null;
+  const estimate = offlineMode
+    ? estimateTotal(effective.lines, effective.billDiscountPct, [effective.freight, effective.postage])
+    : null;
   useEffect(() => {
     if (!offlineMode || !userId) return;
     let live = true;
@@ -312,15 +356,63 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
   const total = preview?.totals.total ?? estimate ?? '0.00';
   const payCheck = checkPayment(total, tenders, customer !== null);
   const change = changeFor(total, tenders);
-  const canSaveOffline = offlineMode && offlineReady?.ok === true && (estimate !== null || customer !== null);
+  // an edit cancels and reissues on the server in one step, so it is never saved offline
+  const canSaveOffline =
+    offlineMode && !cart.editing && offlineReady?.ok === true && (estimate !== null || customer !== null);
+  // a reminder day is asked only when something is left on credit (the server refuses it on a paid bill). Offline the total is only
+  // an estimate, so it is asked only when nothing is paid now: a wrong guess would make the server hold the whole bill back.
+  const onCredit =
+    !offlineMode && !!preview && customer !== null && Number(creditLeft(preview.totals.total, tenders)) > 0;
+  const onCreditOffline = offlineMode && !cart.editing && customer !== null && tenders.length === 0;
+  const reminder = onCredit || onCreditOffline ? (cart.reminderDate?.trim() ?? '') : '';
+  const reminderBad = reminder !== '' && !reminderOk(reminder, billDate);
+  const canPromise = me?.permissions === undefined || me.permissions.includes(XPERM.promise);
+  const showPromise = onCredit && !cart.editing && canPromise && reminder !== '' && !reminderBad;
+
+  /** The bill is saved whatever happens here: a promise that cannot be recorded is said in words, never as a bill error. */
+  async function recordCounterPromise(bill: InvoiceResult, customerId: string, day: string) {
+    const p = counterPromise({
+      creditAmount: String(bill.creditAmount),
+      reminderDate: day,
+      billNumber: bill.number,
+      today: todayIST(),
+    });
+    if ('why' in p) {
+      setPromiseNote(t(`wp58.promise.${p.why}`));
+      return;
+    }
+    setPromising(true);
+    try {
+      // one key per request body: a changed list of replaced promises is a different request
+      const keys = createKeyKeeper(newId);
+      const out = await recordPromise({
+        client: client!,
+        customerId,
+        body: p.body,
+        confirmReplace: replace.confirmReplace,
+        keyFor: (b) => keys.keyFor(b),
+      });
+      setPromiseNote(t(out.done ? 'wp58.promise.done' : 'wp58.promiseKept'));
+    } catch (e) {
+      const m = errorMessage(e);
+      setPromiseNote(
+        isNetwork(e)
+          ? t('wp58.promise.unknown')
+          : `${t('wp58.promise.failed')} ${t(m.key, { ...m.params, correlationId: m.params.correlationId ?? '-' })}`,
+      );
+    } finally {
+      setPromising(false);
+    }
+  }
 
   async function saveOffline() {
     if (sending.current || !canSaveOffline) return;
-    if (payCheck !== 'ok') return;
+    if (payCheck !== 'ok' || reminderBad) return;
     sending.current = true;
     setBusy(true);
     try {
       const b = toInvoiceBody(effective, billDate, tenders);
+      if (reminder) b.reminderDate = reminder;
       const op = await saveOfflineSale(userId, b, {
         ...(estimate ? { estimate } : {}),
         ...(customer ? { customerName: customer.name } : {}),
@@ -338,15 +430,26 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
 
   async function finalize() {
     if (sending.current || !client || !preview) return;
-    if (payCheck !== 'ok') return;
+    if (payCheck !== 'ok' || reminderBad) return;
     sending.current = true;
     setBusy(true);
     setFailure(null);
     setLostAnswer(false);
     const b = toInvoiceBody(effective, billDate, tenders);
-    const key = keeper.current.keyFor(b);
+    if (reminder) b.reminderDate = reminder;
+    const editing = effective.editing;
+    const key = keeper.current.keyFor(editing ? { editing, b } : b);
     try {
-      setDone(await postInvoice(client, b, key));
+      if (editing) {
+        const out = await postEditBill(client, editing.id, { ...b, reason: editing.reason }, key);
+        setReplaced(editing.number);
+        setDone(out.invoice);
+        void qc.invalidateQueries({ queryKey: ['pos2'] });
+      } else {
+        const saved = await postInvoice(client, b, key);
+        setDone(saved);
+        if (showPromise && promised) void recordCounterPromise(saved, customer!.id, reminder);
+      }
       keeper.current.reset();
     } catch (e) {
       setFailure(errorMessage(e));
@@ -371,6 +474,9 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
     setLostAnswer(false);
     setDone(null);
     setSavedOffline(null);
+    setReplaced(null);
+    setPromised(false);
+    setPromiseNote(null);
   }
 
   async function hold() {
@@ -414,6 +520,7 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
         qty: l.qty,
         unitPrice: l.unitPrice ?? '',
         discountPct: l.discountPct ?? '',
+        ...(l.discountAmount ? { discountAmount: l.discountAmount } : {}),
         ...(l.crop ? { crop: l.crop, targetPest: l.targetPest ?? '', dose: l.dose ?? '' } : {}),
         ...(l.batchId
           ? { batchId: l.batchId, batchNo: '', fefoOverrideReason: l.fefoOverrideReason ?? '' }
@@ -433,6 +540,11 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
         billDiscountPct: r.cart.billDiscountPct ?? '',
         lines,
         wholesale: !!r.cart.wholesale,
+        freight: r.cart.freightAmount ?? '',
+        postage: r.cart.postageAmount ?? '',
+        billBookId: r.cart.billBookId ?? '',
+        salesmanId: r.cart.salesmanId ?? '',
+        rateType: r.cart.rateType ?? '',
       });
       await dropHeld(client, h.id);
       void qc.invalidateQueries({ queryKey: key2(userId, 'held') });
@@ -485,6 +597,7 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
       <ScrollView contentContainerStyle={s.page}>
         <View style={s.card} accessibilityRole="alert">
           <Text style={s.ok}>{t('pos.success', { number: done.number })}</Text>
+          {replaced ? <Text style={s.line}>{t('wp48.replaces', { number: replaced })}</Text> : null}
           <Text style={s.line}>{t('pos.totalLine', { amount: formatINR(done.total) })}</Text>
           {Number(done.changeDue) > 0 ? (
             <Text style={s.line}>{t('pos.changeLine', { amount: formatINR(done.changeDue) })}</Text>
@@ -493,7 +606,9 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
             <Text style={s.line}>{t('pos.creditLine', { amount: formatINR(done.creditAmount) })}</Text>
           ) : null}
         </View>
-        <Button label={t('pos.newBill')} onPress={newBill} />
+        {replace.box}
+        {promiseNote ? <Text style={s.line}>{promiseNote}</Text> : null}
+        <Button label={t('pos.newBill')} disabled={promising} onPress={newBill} />
       </ScrollView>
     );
   }
@@ -530,8 +645,16 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
       <Text style={s.title}>{t('pos.title')}</Text>
       {note ? <Text style={s.error}>{note}</Text> : null}
+      {cart.editing ? (
+        <View style={s.card} accessibilityRole="alert">
+          <Text style={s.line}>
+            {t('wp48.editing', { number: cart.editing.number, reason: cart.editing.reason })}
+          </Text>
+          <Button kind="ghost" label={t('wp48.stopEditing')} onPress={newBill} />
+        </View>
+      ) : null}
 
-      {(branches.data?.length ?? 0) > 1 ? (
+      {(branches.data?.length ?? 0) > 1 && !cart.editing ? (
         <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={t('pos.branch')}>
           {branches.data!.map((b) => (
             <Pressable
@@ -628,7 +751,10 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
 
       {effective.lines.length === 0 ? <Text style={s.sub}>{t('pos.emptyCart')}</Text> : null}
       {effective.lines.map((l, i) => (
-        <View key={`${l.skuId}-${l.warehouseId}`} style={s.card}>
+        <View // an edited bill can hold the same product twice (one line per batch)
+          key={`${l.skuId}-${l.warehouseId}-${effective.lines.slice(0, i).filter((x) => x.skuId === l.skuId && x.warehouseId === l.warehouseId).length}`}
+          style={s.card}
+        >
           <View style={s.row}>
             <Text style={[s.name, s.grow]}>{l.name}</Text>
             <Pressable
@@ -662,7 +788,7 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
               <TextInput
                 value={l.discountPct}
                 onChangeText={(v) => {
-                  setCart(patchLine(effective, i, { discountPct: v }));
+                  setCart(patchLine(effective, i, { discountPct: v, discountAmount: undefined }));
                   changed();
                 }}
                 accessibilityLabel={t('pos.discountFor', { name: l.name })}
@@ -679,9 +805,21 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
               changed();
             }}
           />
+          {l.discountAmount && !l.discountPct ? (
+            <Text style={s.sub}>{t('wp48.lineDiscount', { amount: formatINR(l.discountAmount) })}</Text>
+          ) : null}
           {lineErr?.index === i ? err(lineErr.error) : null}
         </View>
       ))}
+
+      <BillExtras
+        cart={effective}
+        ready={ready}
+        onPatch={(p) => {
+          setCart((c) => ({ ...c, ...p }));
+          changed();
+        }}
+      />
 
       {effective.lines.length > 0 ? (
         <View style={s.card} accessibilityLiveRegion="polite">
@@ -694,6 +832,9 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
                   : t('wp14.pos.noEstimate')}
               </Text>
               <Text style={s.sub}>{t('wp14.pos.estimateHint')}</Text>
+              {cart.rateType === 'CREDIT' || cart.rateType === 'WHOLESALE' ? (
+                <Text style={s.sub}>{t('wp58.rateNotInEstimate')}</Text>
+              ) : null}
             </>
           ) : previewErr ? (
             <Text style={s.error}>
@@ -705,16 +846,29 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
           ) : preview ? (
             <>
               <Text style={s.sub}>{t('pos.supply', { place: preview.placeOfSupply })}</Text>
-              {(['gross', 'discount', 'taxable', 'cgst', 'sgst', 'igst', 'roundOff'] as const)
-                .filter((k) => Number(preview.totals[k]) !== 0)
+              {(
+                [
+                  'gross',
+                  'discount',
+                  'taxable',
+                  'cgst',
+                  'sgst',
+                  'igst',
+                  'roundOff',
+                  'freight',
+                  'postage',
+                ] as const
+              )
+                .filter((k) => Number(preview.totals[k] ?? 0) !== 0)
                 .map((k) => (
                   <Text key={k} style={s.line}>
-                    {t(`pos.tot.${k}`)}: {formatINR(preview.totals[k])}
+                    {t(k === 'freight' || k === 'postage' ? `wp48.tot.${k}` : `pos.tot.${k}`)}:{' '}
+                    {formatINR(preview.totals[k])}
                   </Text>
                 ))}
               <Text style={s.grand}>{t('pos.total', { amount: formatINR(preview.totals.total) })}</Text>
             </>
-          ) : lineErr ? null : (
+          ) : lineErr || !chargesOk ? null : (
             <ActivityIndicator color={colors.brand} />
           )}
         </View>
@@ -818,7 +972,7 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
         </>
       )}
 
-      {effective.lines.length > 0 && me?.permissions?.includes(PERM2.pos) !== false ? (
+      {effective.lines.length > 0 && !cart.editing && me?.permissions?.includes(PERM2.pos) !== false ? (
         holdLabel === null ? (
           <Button kind="ghost" label={t('pos.hold')} onPress={() => setHoldLabel('')} />
         ) : (
@@ -834,7 +988,7 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
           </View>
         )
       ) : null}
-      {(held.data ?? []).length > 0 ? (
+      {(held.data ?? []).length > 0 && !cart.editing ? (
         <View style={s.card}>
           <Text style={s.label}>{t('pos.heldBills')}</Text>
           {held.data!.map((h) => (
@@ -885,6 +1039,35 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
           ) : null}
           {payCheck === 'none' ? err('payNone') : null}
           {payCheck === 'short' ? err('payShort') : null}
+          {onCredit || onCreditOffline ? (
+            <View>
+              <Text style={s.label}>{t('wp48.reminder')}</Text>
+              <TextInput
+                value={cart.reminderDate ?? ''}
+                onChangeText={(v) => {
+                  setCart({ ...effective, reminderDate: v });
+                  changed();
+                }}
+                placeholder="YYYY-MM-DD"
+                accessibilityLabel={t('wp48.reminder')}
+                autoCorrect={false}
+                style={s.input}
+              />
+              {reminderBad ? <Text style={s.fieldError}>{t('wp48.reminderBad')}</Text> : null}
+              {showPromise ? (
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={t('wp58.promise.tick')}
+                  accessibilityState={{ checked: promised }}
+                  onPress={() => setPromised((v) => !v)}
+                  style={s.link}
+                >
+                  <Text style={s.linkTxt}>{`${promised ? '☑' : '☐'} ${t('wp58.promise.tick')}`}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          {offlineMode && cart.editing ? <Text style={s.error}>{t('wp48.editOnline')}</Text> : null}
           {failure ? (
             <View accessibilityRole="alert">
               <Text style={s.error}>
@@ -903,14 +1086,14 @@ export default function PosScreen({ reorder }: { reorder?: string } = {}) {
               ) : null}
               <Button
                 label={busy ? t('common.loading') : t('wp14.pos.save')}
-                disabled={busy || payCheck !== 'ok' || !canSaveOffline}
+                disabled={busy || payCheck !== 'ok' || reminderBad || !canSaveOffline}
                 onPress={() => void saveOffline()}
               />
             </>
           ) : (
             <Button
-              label={busy ? t('common.loading') : t('pos.finalize')}
-              disabled={busy || payCheck !== 'ok'}
+              label={busy ? t('common.loading') : t(cart.editing ? 'wp48.saveEdit' : 'pos.finalize')}
+              disabled={busy || payCheck !== 'ok' || reminderBad || !preview}
               onPress={() => void finalize()}
             />
           )}
@@ -955,8 +1138,8 @@ const s = StyleSheet.create({
     minHeight: 48,
     padding: 12,
     borderRadius: radius,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     backgroundColor: colors.card,
   },
   selected: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
@@ -967,8 +1150,8 @@ const s = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 16,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     justifyContent: 'center',
     backgroundColor: colors.card,
   },

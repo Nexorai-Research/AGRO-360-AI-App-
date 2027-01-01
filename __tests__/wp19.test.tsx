@@ -4,13 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import parts from '../i18n-parts/ai.json';
 import { i18n, setLanguage } from '../src/i18n';
 import AssistantScreen from '../src/features/ai/AssistantScreen';
-import {
-  WRITES_OFF,
-  chatWritesAllowed,
-  classifyReply,
-  makeTools,
-  type ToolCtx,
-} from '../src/features/ai/tools';
+import { WRITES_OFF, classifyReply, makeTools, type ToolCtx } from '../src/features/ai/tools';
+import { approvalAllowed } from '../src/features/ai/proposals';
 
 const mockGet = jest.fn();
 const mockPost = jest.fn();
@@ -67,12 +62,14 @@ describe('the confirmation rules of the web', () => {
 
   test('the server is asked whether the assistant may change things; anything but a clear yes is no', async () => {
     const c = { get: jest.fn() } as unknown as ToolCtx['client'];
+    (c.get as jest.Mock).mockResolvedValueOnce({ chatWrites: true, approvalRequired: true });
+    expect(await approvalAllowed(c)).toBe(true);
     (c.get as jest.Mock).mockResolvedValueOnce({ chatWrites: true });
-    expect(await chatWritesAllowed(c)).toBe(true);
+    expect(await approvalAllowed(c)).toBe(false);
     (c.get as jest.Mock).mockResolvedValueOnce({});
-    expect(await chatWritesAllowed(c)).toBe(false);
+    expect(await approvalAllowed(c)).toBe(false);
     (c.get as jest.Mock).mockRejectedValueOnce(new Error('offline'));
-    expect(await chatWritesAllowed(c)).toBe(false);
+    expect(await approvalAllowed(c)).toBe(false);
     expect(c.get).toHaveBeenCalledWith('/assistant/capabilities');
   });
 
@@ -80,15 +77,22 @@ describe('the confirmation rules of the web', () => {
     const confirm = jest.fn();
     const post = jest.fn();
     const t = makeTools({
-      client: { get: jest.fn(), post } as unknown as ToolCtx['client'],
+      client: {
+        get: jest.fn(async (path: string) =>
+          path === '/branches'
+            ? { items: [{ id: 'b-1', name: 'Main', status: 'ACTIVE' }] }
+            : { id: '11111111-1111-4111-8111-111111111111', name: 'Ramesh' },
+        ),
+        post,
+      } as unknown as ToolCtx['client'],
       can: () => true,
       confirm,
-      writesAllowed: async () => false,
+      propose: async () => ({ status: 'blocked' as const }),
+      words: () => '',
       go: jest.fn(),
       openCustomer: jest.fn(),
       setLang: jest.fn(),
       signOut: jest.fn(),
-      today: () => '2026-11-20',
     });
     expect(await t.add_customer!({ name: 'Ramesh', mobile: '9876543210' })).toBe(WRITES_OFF);
     expect(
@@ -105,18 +109,27 @@ describe('the confirmation rules of the web', () => {
 
 describe('assistant screen', () => {
   test('typed "haan" does not confirm; a typed exact "nahi" cancels and nothing is created', async () => {
-    mockGet.mockResolvedValue({ chatWrites: true });
-    mockPost.mockResolvedValueOnce(addRamesh).mockResolvedValueOnce(say('Okay, not added.'));
+    mockGet.mockResolvedValue({ chatWrites: true, approvalRequired: true });
+    mockPost
+      .mockResolvedValueOnce(addRamesh)
+      .mockResolvedValueOnce({
+        proposalId: '22222222-2222-4222-8222-222222222222',
+        display: [['Name', 'Ramesh']],
+        payloadHash: 'a'.repeat(64),
+        expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      })
+      .mockResolvedValueOnce({ state: 'REJECTED' })
+      .mockResolvedValueOnce(say('Okay, not added.'));
     await render(<AssistantScreen />, { wrapper });
     await type('add ramesh 9876543210');
     await screen.findByText('Add customer Ramesh?');
     await type('haan karo');
     expect(await screen.findByText(/never confirm a change/)).toBeTruthy();
     expect(screen.getByText('Add customer Ramesh?')).toBeTruthy(); // still waiting
-    expect(mockPost.mock.calls.filter((c) => c[0] === '/customers')).toHaveLength(0);
+    expect(mockPost.mock.calls.map((c) => c[0])).toEqual(['/assistant/chat', '/assistant/proposals']);
     await type('nahi');
     await screen.findByText('Okay, not added.');
-    expect(mockPost.mock.calls.map((c) => c[0])).toEqual(['/assistant/chat', '/assistant/chat']);
+    expect(mockPost.mock.calls.map((c) => c[0]).filter((x) => /approval|execute/.test(x))).toEqual([]);
   });
 
   test('switched off on the server: no Yes card at all', async () => {

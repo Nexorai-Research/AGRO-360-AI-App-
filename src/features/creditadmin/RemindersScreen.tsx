@@ -17,6 +17,7 @@ import {
   type ReminderRule,
 } from './api';
 import { MAX_RULES, buildRule, emptyRule, ruleErrors, ruleToForm, type RuleForm } from './logic';
+import { Debtors } from './Debtors';
 
 export default function RemindersScreen() {
   const { t } = useTranslation();
@@ -91,6 +92,7 @@ export default function RemindersScreen() {
       }
     >
       <Text style={k.title}>{t('crx.rem.title')}</Text>
+      <Debtors />
       {s.msg ? <Notice tone="ok" text={s.msg} /> : null}
       {s.failure ? <Notice tone="error" text={s.failure} /> : null}
 

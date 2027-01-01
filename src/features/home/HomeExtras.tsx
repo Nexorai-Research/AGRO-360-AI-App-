@@ -13,6 +13,7 @@ import { colors, surface } from '@/ui/theme';
 import { todayIST } from '../collections/receipt';
 import { shortDate } from '../hr/logic';
 import { formatINRShort } from './format';
+import HomeRank from './HomeRank';
 import {
   DEFAULT_GOAL,
   EXTRA_PERM,
@@ -323,6 +324,8 @@ export default function HomeExtras() {
           ))}
         </View>
       ) : null}
+
+      <HomeRank />
 
       {insights.length > 0 ? (
         <View style={s.card} testID="extra-insights">

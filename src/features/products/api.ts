@@ -10,6 +10,7 @@ export const PERM = {
   barcode: 'product.barcode',
   price: 'pricing.manage',
   cost: 'inventory.value.view',
+  regulated: 'product.regulated',
 } as const;
 
 export interface Product {
@@ -38,6 +39,9 @@ export interface Product {
   sellingPrice: Amount | null;
   purchasePrice: Amount | null;
   primaryBarcode: string | null;
+  /** The compliance switches of the product (PATCH /products/:id, needs product.regulated). */
+  banned?: boolean;
+  saleBlocked?: boolean;
 }
 export interface Ref {
   id: string;
@@ -88,6 +92,24 @@ export const fetchBarcodes = (c: ApiClient, id: string, signal?: AbortSignal) =>
   items<Barcode>(c.get(`/products/${id}/barcodes`, { signal }));
 export const fetchPrices = (c: ApiClient, id: string, signal?: AbortSignal) =>
   items<PriceRow>(c.get(`/products/${id}/prices`, { signal }));
+
+/** GET /hsn/suggest (web: New product): from the typed name and the category. Read only; the person checks it before saving. */
+export interface HsnSuggestion {
+  hsn: string | null;
+  label: string;
+  basis: string;
+  taxCode: string;
+  taxNote: string;
+  inLibrary: boolean;
+  taxKnown: boolean;
+}
+export const suggestHsn = async (c: ApiClient, name: string, categoryId: string, signal?: AbortSignal) =>
+  (
+    await c.get<{ suggestion: HsnSuggestion | null }>('/hsn/suggest', {
+      query: { name: name || undefined, categoryId: categoryId || undefined },
+      signal,
+    })
+  ).suggestion;
 
 export const createProduct = (c: ApiClient, body: Record<string, unknown>, idempotencyKey: string) =>
   c.post<Product>('/products', { body, idempotencyKey });

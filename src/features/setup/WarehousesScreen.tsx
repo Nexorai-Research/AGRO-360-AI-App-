@@ -23,6 +23,7 @@ import {
   type Warehouse,
 } from './api';
 import { binErrors, validReason, warehouseErrors, type WarehouseForm } from './logic';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 const nice = (d: string) => d.replace(/_/g, ' ').toLowerCase();
 
@@ -37,6 +38,12 @@ export default function WarehousesScreen() {
   const [binsOf, setBinsOf] = useState<Warehouse | null>(null);
   const [bin, setBin] = useState<{ label: string; rack: string; shelf: string } | null>(null);
   const [tried, setTried] = useState(false);
+  const fc = useFieldRules(editing ? 'warehouses.edit' : null);
+  const binFc = useFieldRules(bin ? 'bins.create' : null);
+  const missing = form ? fc.missing({ kind: form.kind }, { kind: t('wp56.field.kind') }) : [];
+  const binMissing = bin
+    ? binFc.missing({ rack: bin.rack, shelf: bin.shelf }, { rack: t('setup.wh.rack'), shelf: t('setup.wh.shelf') })
+    : [];
   const ok = s.ready && s.can(SP.view);
 
   const whs = useQuery({
@@ -75,11 +82,11 @@ export default function WarehousesScreen() {
   function save() {
     if (!form) return;
     setTried(true);
-    if (warehouseErrors(form, editing === null).length > 0) return;
+    if (warehouseErrors(form, editing === null).length > 0 || missing.length > 0) return;
     if (editing) {
       const body: Record<string, string> = {};
       if (form.name.trim() !== editing.name) body.name = form.name.trim();
-      if (form.kind !== editing.kind) body.kind = form.kind;
+      if (form.kind !== editing.kind && fc.shown('kind') && !fc.off('kind')) body.kind = form.kind;
       if (Object.keys(body).length === 0) return close();
       void s.act(
         t('setup.wh.updated'),
@@ -120,12 +127,12 @@ export default function WarehousesScreen() {
   function addBin() {
     if (!bin || !binsOf) return;
     setTried(true);
-    if (binErrors(bin).length > 0) return;
-    const body = {
+    if (binErrors(bin).length > 0 || binMissing.length > 0) return;
+    const body = binFc.strip({
       label: bin.label.trim(),
       ...(bin.rack.trim() ? { rack: bin.rack.trim() } : {}),
       ...(bin.shelf.trim() ? { shelf: bin.shelf.trim() } : {}),
-    };
+    });
     void s.act(
       t('setup.wh.binAdded'),
       () => createBin(s.client!, binsOf.id, body, key.keyFor(`b|${binsOf.id}|${JSON.stringify(body)}`)),
@@ -156,18 +163,23 @@ export default function WarehousesScreen() {
               onChange={(v) => setBin({ ...bin, label: v })}
               error={tried && bErr.includes('label') ? t('setup.wh.v.binLabel') : null}
             />
-            <Field
-              label={t('setup.wh.rack')}
-              value={bin.rack}
-              onChange={(v) => setBin({ ...bin, rack: v })}
-              error={tried && bErr.includes('rack') ? t('setup.wh.v.binText') : null}
-            />
-            <Field
-              label={t('setup.wh.shelf')}
-              value={bin.shelf}
-              onChange={(v) => setBin({ ...bin, shelf: v })}
-              error={tried && bErr.includes('shelf') ? t('setup.wh.v.binText') : null}
-            />
+            {binFc.wrap('rack', t('setup.wh.rack'), (label) => (
+              <Field
+                label={label}
+                value={bin.rack}
+                onChange={(v) => setBin({ ...bin, rack: v })}
+                error={tried && bErr.includes('rack') ? t('setup.wh.v.binText') : null}
+              />
+            ))}
+            {binFc.wrap('shelf', t('setup.wh.shelf'), (label) => (
+              <Field
+                label={label}
+                value={bin.shelf}
+                onChange={(v) => setBin({ ...bin, shelf: v })}
+                error={tried && bErr.includes('shelf') ? t('setup.wh.v.binText') : null}
+              />
+            ))}
+            <Missing names={binMissing} />
             <View style={k.row}>
               <Button label={t('setup.save')} disabled={s.busy} onPress={addBin} />
               <Button
@@ -251,11 +263,14 @@ export default function WarehousesScreen() {
             onChange={(v) => set('name', v)}
             error={bad('name')}
           />
-          <Chips
-            options={WAREHOUSE_KINDS.map((x) => ({ value: x, label: nice(x) }))}
-            value={form.kind}
-            onChange={(v) => set('kind', v)}
-          />
+          {fc.wrap('kind', '', () => (
+            <Chips
+              options={WAREHOUSE_KINDS.map((x) => ({ value: x, label: nice(x) }))}
+              value={form.kind}
+              onChange={(v) => set('kind', v)}
+            />
+          ))}
+          <Missing names={missing} />
           <View style={k.row}>
             <Button label={t('setup.save')} disabled={s.busy} onPress={save} />
             <Button kind="ghost" label={t('setup.cancel')} onPress={close} />

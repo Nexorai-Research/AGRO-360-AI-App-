@@ -21,7 +21,14 @@ let qc: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={qc}>{children}</QueryClientProvider>
 );
-const ALL = ['customer.view', 'customer.merge', 'customer.segment', 'customer.group', 'customer.import'];
+const ALL = [
+  'customer.view',
+  'customer.tools.view',
+  'customer.merge',
+  'customer.segment',
+  'customer.group',
+  'customer.import',
+];
 const dup = {
   customers: [
     { id: 'a1', code: 'CUS-1', name: 'Ramesh Patil', mobile: '9876543210' },
@@ -170,7 +177,7 @@ describe('duplicates and merge', () => {
   });
 
   test('without customer.merge the merge buttons and history are hidden', async () => {
-    mockMe.permissions = ['customer.view'];
+    mockMe.permissions = ['customer.view', 'customer.tools.view'];
     await render(<ToolsScreen />, { wrapper });
     await screen.findByText('CUS-1 Ramesh Patil 9876543210');
     expect(screen.queryByLabelText('Merge')).toBeNull();
@@ -340,7 +347,7 @@ describe('states', () => {
     expect(mockGet).not.toHaveBeenCalled();
   });
   test('segment and import tabs are hidden without their permissions', async () => {
-    mockMe.permissions = ['customer.view'];
+    mockMe.permissions = ['customer.view', 'customer.tools.view'];
     await render(<ToolsScreen />, { wrapper });
     await screen.findByText('CUS-1 Ramesh Patil 9876543210');
     expect(screen.queryByLabelText('Segments')).toBeNull();

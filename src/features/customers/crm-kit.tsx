@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Text, TextInput, StyleSheet, View, type KeyboardTypeOptions } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { Button } from '@/ui/Button';
 import { colors, radius, lineStrong } from '@/ui/theme';
 import { Card, Check, Chips, Field, Notice, useActionKey } from '@/ui/kit';
 import { Gate, isNetwork, useAction, useCan } from '../hr/kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import type { Errors } from './crm-logic';
 
 /** What the signed-in person may do, the client, and the key prefix that keeps one franchise's data apart from the next sign-in. */
@@ -75,7 +76,10 @@ export function FormCard({
   doneText,
   onDone,
   resetOnDone = true,
+  screen,
 }: {
+  /** The web's form name (web fieldconfig.js): the franchise's field configuration is applied to it. */
+  screen?: string;
   title?: string;
   fields: FieldDef[];
   initial?: Record<string, string>;
@@ -98,12 +102,19 @@ export function FormCard({
     setErrors((o) => ({ ...o, [n]: '' }));
     act.clear();
   };
+  const fc = useFieldRules(screen ?? null);
+  // A hidden or switched-off field is not sent: empty on an Add form, left as it was on an Edit form (so no change is sent).
+  const unused = fields.map((f) => f.name).filter((n) => !fc.shown(n) || fc.off(n));
+  const sent = { ...v };
+  for (const n of unused) sent[n] = screen?.endsWith('.edit') ? start[n]! : '';
+  const missing = fc.missing(sent, Object.fromEntries(fields.map((f) => [f.name, f.label])));
   const submit = () => {
-    const e = validate ? validate(v) : {};
+    const e = validate ? validate(sent) : {};
+    for (const n of unused) delete e[n];
     setErrors(e);
-    if (Object.keys(e).length > 0) return;
+    if (Object.keys(e).length > 0 || missing.length > 0) return;
     void act.run(
-      () => run(v, keys.keyFor(JSON.stringify(v))),
+      () => run(sent, keys.keyFor(JSON.stringify(sent))),
       doneText,
       () => {
         if (resetOnDone) setV(start);
@@ -115,9 +126,9 @@ export function FormCard({
   return (
     <Card>
       {title ? <Text style={s.h}>{title}</Text> : null}
-      {fields.map((f) => {
-        const err = errors[f.name] ? t(`cus.v.${errors[f.name]}`) : null;
-        return f.choices && f.multi ? (
+      {fields.map((raw) => {
+        const err = errors[raw.name] ? t(`cus.v.${errors[raw.name]}`) : null;
+        const draw = (f: FieldDef) => f.choices && f.multi ? (
           <View key={f.name} style={{ gap: 6 }}>
             <Text style={s.label}>{f.label}</Text>
             {f.choices.map((c) => {
@@ -166,7 +177,9 @@ export function FormCard({
             error={err}
           />
         );
+        return <Fragment key={raw.name}>{fc.wrap(raw.name, raw.label, (label) => draw({ ...raw, label }))}</Fragment>;
       })}
+      <Missing names={missing} />
       {act.failure ? <Notice tone="error" text={act.failure} /> : null}
       {act.msg ? <Notice tone="ok" text={act.msg} /> : null}
       <Button label={act.busy ? t('common.loading') : submitLabel} disabled={act.busy} onPress={submit} />

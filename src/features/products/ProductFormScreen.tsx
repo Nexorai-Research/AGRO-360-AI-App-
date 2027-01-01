@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { ApiError, errorMessage, type ErrorMessage } from '@/api/errors';
 import { Button } from '@/ui/Button';
 import { Card, Check, Chips, Field, Notice, kit, useActionKey } from '@/ui/kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { StateView } from '../stock/StateView';
 import {
   PERM,
@@ -20,6 +21,7 @@ import {
   updateProduct,
 } from './api';
 import { draftOf, emptyDraft, toBody, validateDraft, type DraftErrors, type ProductDraft } from './logic';
+import { useHsnSuggestion } from './useHsnSuggestion';
 
 /** Waits for the product when editing, then mounts the form with it as the starting values (no state set during render). */
 export default function ProductFormScreen() {
@@ -59,6 +61,54 @@ function ProductForm({ product }: { product: Product | null }) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
 
+  const fc = useFieldRules(creating ? 'products.create' : 'products.edit');
+  // HSN code and tax category are suggested on the Add form until the person types their own.
+  const [typed, setTyped] = useState({ hsn: false, tax: false });
+  const [confirmed, setConfirmed] = useState<boolean | null>(null);
+  const free = (f: string) => fc.shown(f) && !fc.off(f);
+  const tip = useHsnSuggestion(d.name, d.categoryId, creating && ready && can(PERM.view) && free('hsnCode'));
+  const hsnCode = typed.hsn || !free('hsnCode') ? d.hsnCode : (tip?.hsn ?? '');
+  const taxCode = typed.tax || !free('taxCode') ? d.taxCode : tip?.taxKnown ? tip.taxCode : '';
+  // a code the franchise has not mapped yet needs the confirmation box; a suggested one comes ticked, as on the web
+  const suggested = !!tip?.hsn && hsnCode.trim() === tip.hsn;
+  const needsConfirm = creating && hsnCode.trim() !== '' && !(suggested && tip.inLibrary);
+  const hsnConfirmed = needsConfirm && (confirmed ?? suggested);
+  // Price and tax fields are only on the Add form of the app (they are changed on the product page), so only there are they asked for.
+  const missing = fc.missing(
+    {
+      brandId: d.brandId,
+      ...(creating
+        ? {
+            hsnCode,
+            taxCode,
+            mrp: d.mrp,
+            ...(canCost ? { purchasePrice: d.purchasePrice } : {}),
+          }
+        : {}),
+      reorderLevel: d.reorderLevel,
+      shelfLifeMonths: d.shelfLifeMonths,
+      mrpControlled: d.mrpControlled,
+      batchTracked: d.batchTracked,
+      expiryTracked: d.expiryTracked,
+      sellable: d.sellable,
+      purchasable: d.purchasable,
+    },
+    {
+      brandId: t('products.brand'),
+      hsnCode: 'HSN',
+      taxCode: t('products.taxCode'),
+      mrp: 'MRP',
+      purchasePrice: t('products.cost'),
+      reorderLevel: t('products.reorder'),
+      shelfLifeMonths: t('products.shelfLife'),
+      mrpControlled: t('products.mrpItem'),
+      batchTracked: t('products.batchReq'),
+      expiryTracked: t('products.expiryReq'),
+      sellable: t('products.sellable'),
+      purchasable: t('products.purchasable'),
+    },
+  );
+
   const cats = useQuery({
     queryKey: pkey(userId, 'cats'),
     queryFn: ({ signal }) => fetchCategories(client!, signal),
@@ -88,12 +138,17 @@ function ProductForm({ product }: { product: Product | null }) {
 
   async function save(confirmDuplicate = false) {
     if (busy || !client) return;
-    const e = validateDraft(d, creating, canCost);
+    const draft = creating ? { ...d, hsnCode, taxCode } : d;
+    const e = validateDraft(draft, creating, canCost);
     setErrors(e);
-    if (Object.keys(e).length > 0) return;
+    if (Object.keys(e).length > 0 || missing.length > 0) return;
     setBusy(true);
     setFailure(null);
-    const body = { ...toBody(d, creating, canCost), ...(confirmDuplicate ? { confirmDuplicate: true } : {}) };
+    const body = {
+      ...fc.strip(toBody(draft, creating, canCost)),
+      ...(hsnConfirmed ? { hsnConfirmed: true } : {}),
+      ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
+    };
     try {
       const r = creating
         ? await createProduct(client, body, ak.keyFor(JSON.stringify(body)))
@@ -138,12 +193,14 @@ function ProductForm({ product }: { product: Product | null }) {
         onChange={(v) => set('categoryId', v)}
       />
       {err('categoryId') ? <Notice tone="error" text={err('categoryId')!} /> : null}
-      <Chips
-        label={t('products.brand')}
-        options={(brands.data ?? []).map((b) => ({ id: b.id, label: b.name }))}
-        value={d.brandId}
-        onChange={(v) => set('brandId', v)}
-      />
+      {fc.wrap('brandId', t('products.brand'), (label) => (
+        <Chips
+          label={label}
+          options={(brands.data ?? []).map((b) => ({ id: b.id, label: b.name }))}
+          value={d.brandId}
+          onChange={(v) => set('brandId', v)}
+        />
+      ))}
       <Chips
         label={t('products.unit')}
         options={(uoms.data ?? []).map((u) => ({ id: u.id, label: u.code ?? u.name }))}
@@ -159,15 +216,50 @@ function ProductForm({ product }: { product: Product | null }) {
             onChange={(v) => set('code', v)}
             placeholder={t('products.codeHint')}
           />
-          <Field label="HSN" value={d.hsnCode} onChange={(v) => set('hsnCode', v)} />
-          <Field label={t('products.taxCode')} value={d.taxCode} onChange={(v) => set('taxCode', v)} />
-          <Field
-            label="MRP"
-            value={d.mrp}
-            onChange={(v) => set('mrp', v)}
-            keyboard="decimal-pad"
-            error={err('mrp')}
-          />
+          {fc.wrap('hsnCode', 'HSN', (label) => (
+            <Field
+              label={label}
+              value={hsnCode}
+              onChange={(v) => {
+                setTyped((x) => ({ ...x, hsn: true }));
+                setConfirmed(null);
+                set('hsnCode', v);
+              }}
+            />
+          ))}
+          {!typed.hsn && tip?.hsn && free('hsnCode') ? (
+            <Text style={kit.sub}>
+              {t(tip.basis === 'NAME' ? 'wp56.hsn.fromName' : 'wp56.hsn.fromCategory', {
+                hsn: tip.hsn,
+                label: tip.label,
+              })}
+            </Text>
+          ) : null}
+          {needsConfirm && free('hsnCode') ? (
+            <Check label={t('wp56.hsn.confirm')} value={hsnConfirmed} onChange={setConfirmed} />
+          ) : null}
+          {fc.wrap('taxCode', t('products.taxCode'), (label) => (
+            <Field
+              label={label}
+              value={taxCode}
+              onChange={(v) => {
+                setTyped((x) => ({ ...x, tax: true }));
+                set('taxCode', v);
+              }}
+            />
+          ))}
+          {!typed.tax && tip && free('taxCode') ? (
+            <Text style={kit.sub}>{t('wp56.hsn.taxNote', { note: tip.taxNote })}</Text>
+          ) : null}
+          {fc.wrap('mrp', 'MRP', (label) => (
+            <Field
+              label={label}
+              value={d.mrp}
+              onChange={(v) => set('mrp', v)}
+              keyboard="decimal-pad"
+              error={err('mrp')}
+            />
+          ))}
           <Field
             label={t('products.selling')}
             value={d.sellingPrice}
@@ -175,50 +267,54 @@ function ProductForm({ product }: { product: Product | null }) {
             keyboard="decimal-pad"
             error={err('sellingPrice')}
           />
-          {canCost ? (
-            <Field
-              label={t('products.cost')}
-              value={d.purchasePrice}
-              onChange={(v) => set('purchasePrice', v)}
-              keyboard="decimal-pad"
-              error={err('purchasePrice')}
-            />
-          ) : null}
+          {canCost
+            ? fc.wrap('purchasePrice', t('products.cost'), (label) => (
+                <Field
+                  label={label}
+                  value={d.purchasePrice}
+                  onChange={(v) => set('purchasePrice', v)}
+                  keyboard="decimal-pad"
+                  error={err('purchasePrice')}
+                />
+              ))
+            : null}
         </>
       ) : (
         <Text style={kit.sub}>{t('products.priceOnDetail')}</Text>
       )}
-      <Field
-        label={t('products.reorder')}
-        value={d.reorderLevel}
-        onChange={(v) => set('reorderLevel', v)}
-        keyboard="decimal-pad"
-        error={err('reorderLevel')}
-      />
-      <Field
-        label={t('products.shelfLife')}
-        value={d.shelfLifeMonths}
-        onChange={(v) => set('shelfLifeMonths', v)}
-        keyboard="number-pad"
-        error={err('shelfLifeMonths')}
-      />
-      <Check
-        label={t('products.mrpItem')}
-        value={d.mrpControlled}
-        onChange={(v) => set('mrpControlled', v)}
-      />
-      <Check label={t('products.batchReq')} value={d.batchTracked} onChange={(v) => set('batchTracked', v)} />
-      <Check
-        label={t('products.expiryReq')}
-        value={d.expiryTracked}
-        onChange={(v) => set('expiryTracked', v)}
-      />
-      <Check label={t('products.sellable')} value={d.sellable} onChange={(v) => set('sellable', v)} />
-      <Check
-        label={t('products.purchasable')}
-        value={d.purchasable}
-        onChange={(v) => set('purchasable', v)}
-      />
+      {fc.wrap('reorderLevel', t('products.reorder'), (label) => (
+        <Field
+          label={label}
+          value={d.reorderLevel}
+          onChange={(v) => set('reorderLevel', v)}
+          keyboard="decimal-pad"
+          error={err('reorderLevel')}
+        />
+      ))}
+      {fc.wrap('shelfLifeMonths', t('products.shelfLife'), (label) => (
+        <Field
+          label={label}
+          value={d.shelfLifeMonths}
+          onChange={(v) => set('shelfLifeMonths', v)}
+          keyboard="number-pad"
+          error={err('shelfLifeMonths')}
+        />
+      ))}
+      {fc.wrap('mrpControlled', t('products.mrpItem'), (label) => (
+        <Check label={label} value={d.mrpControlled} onChange={(v) => set('mrpControlled', v)} />
+      ))}
+      {fc.wrap('batchTracked', t('products.batchReq'), (label) => (
+        <Check label={label} value={d.batchTracked} onChange={(v) => set('batchTracked', v)} />
+      ))}
+      {fc.wrap('expiryTracked', t('products.expiryReq'), (label) => (
+        <Check label={label} value={d.expiryTracked} onChange={(v) => set('expiryTracked', v)} />
+      ))}
+      {fc.wrap('sellable', t('products.sellable'), (label) => (
+        <Check label={label} value={d.sellable} onChange={(v) => set('sellable', v)} />
+      ))}
+      {fc.wrap('purchasable', t('products.purchasable'), (label) => (
+        <Check label={label} value={d.purchasable} onChange={(v) => set('purchasable', v)} />
+      ))}
       {failure ? (
         <Notice
           tone="error"
@@ -231,6 +327,7 @@ function ProductForm({ product }: { product: Product | null }) {
           <Button label={t('products.createAnyway')} disabled={busy} onPress={() => void save(true)} />
         </Card>
       ) : null}
+      <Missing names={missing} />
       <Button
         label={busy ? t('common.loading') : t('products.save')}
         disabled={busy}

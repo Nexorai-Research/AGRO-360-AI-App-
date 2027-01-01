@@ -10,9 +10,12 @@ export interface ListFilter {
   from: string;
   to: string;
   paidBy: string;
+  /** Further drop-down filters by key (web parity 57): an empty value means all. */
+  pick?: Record<string, string>;
 }
 export const emptyFilter = (): ListFilter => ({ q: '', status: '', from: '', to: '', paidBy: '' });
-export const isFiltered = (f: ListFilter) => Boolean(f.q.trim() || f.status || f.from || f.to || f.paidBy);
+export const isFiltered = (f: ListFilter) =>
+  Boolean(f.q.trim() || f.status || f.from || f.to || f.paidBy || Object.values(f.pick ?? {}).some(Boolean));
 
 export interface Accessors<T> {
   /** Everything the search box reads (number, name, amount...). */
@@ -21,6 +24,7 @@ export interface Accessors<T> {
   /** A day as YYYY-MM-DD, or a timestamp; only its first 10 letters count. */
   date?: (r: T) => string | null | undefined;
   paidBy?: (r: T) => string[];
+  pick?: Record<string, (r: T) => string>;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -42,6 +46,10 @@ export function filterRows<T>(rows: T[], f: ListFilter, a: Accessors<T>): T[] {
     if (needle && !a.text(r).toLowerCase().includes(needle)) return false;
     if (f.status && a.status && a.status(r) !== f.status) return false;
     if (f.paidBy && a.paidBy && !a.paidBy(r).includes(f.paidBy)) return false;
+    for (const [key, v] of Object.entries(f.pick ?? {})) {
+      const read = a.pick?.[key];
+      if (v && read && read(r) !== v) return false;
+    }
     if (a.date && !bad) {
       const d = (a.date(r) ?? '').slice(0, 10);
       if (f.from.trim() && (!d || d < f.from.trim())) return false;

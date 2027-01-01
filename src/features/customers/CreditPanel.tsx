@@ -18,6 +18,7 @@ import {
   validLimit,
   validSeason,
 } from './credit-api';
+import { BalanceSms } from './BalanceSms';
 import { StateView, fmtDate, isDenied } from './ui';
 
 /** Credit review of one customer with the limit and hold actions. Closed until opened; every write has one key kept on a retry. */
@@ -121,6 +122,7 @@ export function CreditPanel({ customerId }: { customerId: string }) {
           <Text style={s.fv}>
             {t('customers.available')}: {formatINR(a.available)}
           </Text>
+          <BalanceSms customerId={customerId} due={a.outstanding} />
           {q.data.history.slice(0, 5).map((h, i) => (
             <Text key={`l${i}`} style={s.muted}>
               {t('credit.limitChange', {

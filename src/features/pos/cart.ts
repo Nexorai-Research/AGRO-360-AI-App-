@@ -1,5 +1,5 @@
 import { dec } from '@/money';
-import type { InvoiceBody, LineBody, ProductLite, TenderBody } from './api';
+import type { InvoiceBody, LineBody, ProductLite, RateType, TenderBody } from './api';
 
 export interface CartLine {
   skuId: string;
@@ -12,6 +12,10 @@ export interface CartLine {
   /** The product's selling price when it was added; only for the estimate of a bill saved offline, never sent. */
   listPrice?: string | null;
   discountPct: string;
+  /** Carried from a bill being edited; typing a percent replaces it. */
+  discountAmount?: string;
+  /** The price on the bill being edited (up to 4 decimals). It is accepted as it is; a typed price has at most 2. */
+  billedPrice?: string;
   /** Crop protection capture (UC-129): all three are sent together, or none. */
   crop?: string;
   targetPest?: string;
@@ -27,6 +31,17 @@ export interface Cart {
   customerId: string;
   billDiscountPct: string;
   lines: CartLine[];
+  /** Transport and postage / courier charged on the bill (outside GST). */
+  freight?: string;
+  postage?: string;
+  billBookId?: string;
+  salesmanId?: string;
+  /** Blank = the normal rate. */
+  rateType?: RateType | '';
+  /** Only sent with a finalized bill that leaves something on credit. */
+  reminderDate?: string;
+  /** Edit bill: saving cancels this bill and issues a new one in its place. */
+  editing?: { id: string; number: string; reason: string } | null;
   /** Dealer sale (UC-136): needs a customer with a GSTIN and the sales.wholesale right; the server checks both. */
   wholesale?: boolean;
   /** UC-082: sell from stock reserved for a customer. Used up when the bill is finalized. */
@@ -92,7 +107,8 @@ export type LineError = 'qty' | 'price' | 'discount' | 'crop';
 
 export function lineError(l: CartLine): LineError | null {
   if (!QTY_RE.test(l.qty.trim()) || !dec(l.qty.trim()).gt(0)) return 'qty';
-  if (l.unitPrice.trim() !== '' && !PRICE_RE.test(l.unitPrice.trim())) return 'price';
+  if (l.unitPrice.trim() !== '' && l.unitPrice !== l.billedPrice && !PRICE_RE.test(l.unitPrice.trim()))
+    return 'price';
   if (l.discountPct.trim() !== '') {
     if (!PCT_RE.test(l.discountPct.trim()) || dec(l.discountPct.trim()).gt(100)) return 'discount';
   }
@@ -108,6 +124,28 @@ export function firstCartError(c: Cart): { index: number; error: LineError } | n
     if (e) return { index: i, error: e };
   }
   return null;
+}
+
+// The server's rule for freight and postage: rupees and paise, 0 or more.
+const CHARGE_RE = /^\d{1,10}(\.\d{1,2})?$/;
+export const chargeOk = (v: string | undefined) => !v?.trim() || CHARGE_RE.test(v.trim());
+const positive = (v: string | undefined) => !!v?.trim() && CHARGE_RE.test(v.trim()) && dec(v.trim()).gt(0);
+
+/** What the customer does not pay now (goes on credit). Never below zero. */
+export function creditLeft(total: string, tenders: TenderBody[]): string {
+  const left = tenders.reduce((s, t) => s.minus(t.amount), dec(total));
+  return left.gt(0) ? left.toFixed(2) : '0.00';
+}
+
+/** A reminder day is a real calendar day, not before the bill date. */
+export function reminderOk(day: string, billDate: string): boolean {
+  const d = new Date(`${day}T00:00:00Z`);
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+    !Number.isNaN(d.getTime()) &&
+    d.toISOString().slice(0, 10) === day &&
+    day >= billDate
+  );
 }
 
 /** The same product added twice adds to the same line, as at a counter. */
@@ -153,6 +191,7 @@ export function toInvoiceBody(c: Cart, invoiceDate: string, tenders?: TenderBody
     qty: l.qty.trim(),
     ...(l.unitPrice.trim() ? { unitPrice: l.unitPrice.trim() } : {}),
     ...(l.discountPct.trim() ? { discountPct: l.discountPct.trim() } : {}),
+    ...(l.discountAmount && !l.discountPct.trim() ? { discountAmount: l.discountAmount } : {}),
     ...(l.crop?.trim()
       ? { crop: l.crop.trim(), targetPest: (l.targetPest ?? '').trim(), dose: (l.dose ?? '').trim() }
       : {}),
@@ -165,6 +204,11 @@ export function toInvoiceBody(c: Cart, invoiceDate: string, tenders?: TenderBody
     ...(c.customerId ? { customerId: c.customerId } : {}),
     ...(c.billDiscountPct.trim() ? { billDiscountPct: c.billDiscountPct.trim() } : {}),
     ...(c.wholesale && c.customerId ? { wholesale: true } : {}),
+    ...(positive(c.freight) ? { freightAmount: c.freight!.trim() } : {}),
+    ...(positive(c.postage) ? { postageAmount: c.postage!.trim() } : {}),
+    ...(c.billBookId ? { billBookId: c.billBookId } : {}),
+    ...(c.salesmanId ? { salesmanId: c.salesmanId } : {}),
+    ...(c.rateType ? { rateType: c.rateType } : {}),
     lines,
   };
   if (tenders) body.tenders = tenders;
@@ -223,7 +267,7 @@ export function createKeyKeeper(newId: () => string) {
   let key: string | null = null;
   let fingerprint = '';
   return {
-    keyFor(body: InvoiceBody): string {
+    keyFor(body: unknown): string {
       const fp = JSON.stringify(body);
       if (key === null || fp !== fingerprint) {
         key = newId();

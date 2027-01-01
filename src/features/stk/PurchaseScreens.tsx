@@ -27,9 +27,12 @@ import {
   validDec,
   type PickedProduct,
 } from './kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
+import { GrnActions } from '../purchase/GrnActions';
 import { ListFilters } from '../lists/ListFilters';
 import { distinct, emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
 import { humanCode } from '@/format';
+import { overdueDays, pickedTotal, spread, type Dues } from './supplier-dues';
 
 // Procurement screens the web "Purchase" page has and the first purchase screens did not. Paths and permissions come from
 // apps/api/src/procurement.controller.ts and apps/web/src/pages/purchase.js. Money and quantities are text; the server matches and posts.
@@ -100,7 +103,26 @@ function SupplierForm({ s, onDone }: { s?: Supplier; onDone: () => void }) {
   const [open, setOpen] = useState('');
   const [openBranch, setOpenBranch] = useState('');
   const [openDate, setOpenDate] = useState(today());
+  const fc = useFieldRules(s ? 'suppliers.edit' : 'suppliers.create');
+  const missing = fc.missing(
+    {
+      type,
+      gstin,
+      creditDays: days,
+      creditLimit: limit,
+      ...(!s ? { openingBalance: open } : {}),
+      ...(!s && open ? { openingBranchId: openBranch, openingBalanceDate: openDate } : {}),
+    },
+    {
+      type: t('stkSup.type'),
+      gstin: t('stkSup.gstin'),
+      creditDays: t('stkSup.days'),
+      creditLimit: t('stkSup.limit'),
+      openingBalance: t('stkSup.opening'),
+    },
+  );
   const ok =
+    missing.length === 0 &&
     name.trim().length >= 2 &&
     validGstin(gstin) &&
     validState(state, gstin) &&
@@ -121,27 +143,31 @@ function SupplierForm({ s, onDone }: { s?: Supplier; onDone: () => void }) {
       ...(confirm ? { confirmDuplicate: true } : {}),
     };
     return s
-      ? w.patch(`/procurement/suppliers/${s.id}`, body, t('stkSup.saved'), {
+      ? w.patch(`/procurement/suppliers/${s.id}`, fc.strip(body), t('stkSup.saved'), {
           version: s.version,
           after: onDone,
         })
-      : w.post('/procurement/suppliers', body, t('stkSup.saved'), { after: onDone });
+      : w.post('/procurement/suppliers', fc.strip(body), t('stkSup.saved'), { after: onDone });
   };
   return (
     <Card>
       <Field label={t('stkSup.name')} value={name} onChange={setName} />
-      <Chips
-        label={t('stkSup.type')}
-        options={STATUS_TYPES.map((x) => ({ id: x as string, label: x }))}
-        value={type}
-        onChange={setType}
-      />
-      <Field
-        label={t('stkSup.gstin')}
-        value={gstin}
-        onChange={setGstin}
-        error={validGstin(gstin) ? null : t('stkSup.badGstin')}
-      />
+      {fc.wrap('type', t('stkSup.type'), (label) => (
+        <Chips
+          label={label}
+          options={STATUS_TYPES.map((x) => ({ id: x as string, label: x }))}
+          value={type}
+          onChange={setType}
+        />
+      ))}
+      {fc.wrap('gstin', t('stkSup.gstin'), (label) => (
+        <Field
+          label={label}
+          value={gstin}
+          onChange={setGstin}
+          error={validGstin(gstin) ? null : t('stkSup.badGstin')}
+        />
+      ))}
       <Field
         label={t('stkSup.state')}
         value={state}
@@ -149,29 +175,35 @@ function SupplierForm({ s, onDone }: { s?: Supplier; onDone: () => void }) {
         keyboard="numeric"
         error={state && !validState(state, gstin) ? t('stkSup.badState') : null}
       />
-      <Field
-        label={t('stkSup.days')}
-        value={days}
-        onChange={setDays}
-        keyboard="numeric"
-        error={/^\d{1,3}$/.test(days) ? null : t('stk.badQty')}
-      />
-      <Field
-        label={t('stkSup.limit')}
-        value={limit}
-        onChange={setLimit}
-        keyboard="decimal-pad"
-        error={validDec(limit, 2, true) ? null : t('stk.badAmount')}
-      />
+      {fc.wrap('creditDays', t('stkSup.days'), (label) => (
+        <Field
+          label={label}
+          value={days}
+          onChange={setDays}
+          keyboard="numeric"
+          error={/^\d{1,3}$/.test(days) ? null : t('stk.badQty')}
+        />
+      ))}
+      {fc.wrap('creditLimit', t('stkSup.limit'), (label) => (
+        <Field
+          label={label}
+          value={limit}
+          onChange={setLimit}
+          keyboard="decimal-pad"
+          error={validDec(limit, 2, true) ? null : t('stk.badAmount')}
+        />
+      ))}
       {!s ? (
         <>
-          <Field
-            label={t('stkSup.opening')}
-            value={open}
-            onChange={setOpen}
-            keyboard="decimal-pad"
-            error={open && !validDec(open, 2) ? t('stk.badAmount') : null}
-          />
+          {fc.wrap('openingBalance', t('stkSup.opening'), (label) => (
+            <Field
+              label={label}
+              value={open}
+              onChange={setOpen}
+              keyboard="decimal-pad"
+              error={open && !validDec(open, 2) ? t('stk.badAmount') : null}
+            />
+          ))}
           {open ? (
             <>
               <Chips
@@ -191,6 +223,7 @@ function SupplierForm({ s, onDone }: { s?: Supplier; onDone: () => void }) {
           ) : null}
         </>
       ) : null}
+      <Missing names={missing} />
       <Msgs w={w} />
       {w.warn ? (
         <>
@@ -417,7 +450,7 @@ interface Grn {
 function GrnCard({ g }: { g: Grn }) {
   const { t, can } = useStk();
   const w = useWrite();
-  const [ask, setAsk] = useState<'approve-exception' | 'reverse' | null>(null);
+  const [ask, setAsk] = useState<'approve-exception' | null>(null);
   const [reason, setReason] = useState('');
   return (
     <Card>
@@ -439,34 +472,22 @@ function GrnCard({ g }: { g: Grn }) {
             }
           />
         ) : null}
-        {g.status === 'DRAFT' && can('purchase.grn.create') ? (
-          <Btn
-            kind="ghost"
-            label={t('stkGrn.discard')}
-            disabled={w.busy}
-            onPress={() =>
-              void w.post(`/procurement/goods-receipts/${g.id}/cancel`, undefined, t('stkGrn.discarded'))
-            }
-          />
-        ) : null}
         {g.status === 'DRAFT' && can('purchase.grn.approve_exception') ? (
           <Btn kind="ghost" label={t('stkGrn.approveOver')} onPress={() => setAsk('approve-exception')} />
         ) : null}
-        {g.status === 'RECEIVED' && can('purchase.grn.reverse') ? (
-          <Btn kind="ghost" label={t('stkGrn.reverse')} onPress={() => setAsk('reverse')} />
-        ) : null}
       </View>
+      <GrnActions g={g} />
       {ask ? (
         <>
           <Field label={t('stkGrn.reason')} value={reason} onChange={setReason} />
           <Btn
-            label={t(ask === 'reverse' ? 'stkGrn.reverseNow' : 'stkGrn.approveNow')}
+            label={t('stkGrn.approveNow')}
             disabled={w.busy || reason.trim().length < 5}
             onPress={() =>
               void w.post(
                 `/procurement/goods-receipts/${g.id}/${ask}`,
                 { reason: reason.trim() },
-                t(ask === 'reverse' ? 'stkGrn.reversed' : 'stkGrn.approved'),
+                t('stkGrn.approved'),
                 { after: () => setAsk(null) },
               )
             }
@@ -1051,12 +1072,28 @@ export function PaySupplierScreen() {
     enabled: ready && !!sup && can('purchase.supplier.ledger.view'),
     retry: false,
   });
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const dues = useQuery({
+    queryKey: ['stk', userId, 'supplierdues', sup?.id],
+    queryFn: ({ signal }) => client!.get<Dues>(`/procurement/suppliers/${sup!.id}/dues`, { signal }),
+    enabled: ready && !!sup && can('purchase.payment.create'),
+    retry: false,
+  });
+  const bills = dues.data?.items ?? [];
+  const toggle = (id: string) => {
+    const next = new Set(picked);
+    if (!next.delete(id)) next.add(id);
+    setPicked(next);
+    setAmount(pickedTotal(bills, next));
+  };
   const extra = validDec(amount, 2) && ledger.data ? dec(amount).minus(ledger.data.outstandingBills) : null;
-  const ok = !!sup && !!branch && !!mode && validDay(date) && validDec(amount, 2);
+  const fc = useFieldRules('supplier_payments.create');
+  const missing = fc.missing({ reference: ref }, { reference: t('stkPay.reference') });
+  const ok = missing.length === 0 && !!sup && !!branch && !!mode && validDay(date) && validDec(amount, 2);
   return (
     <Page title={t('stkPay.title')} hint={t('stkPay.hint')} allowed={can('purchase.payment.create')}>
       <Card>
-        <SupplierPick value={sup} onPick={setSup} />
+        <SupplierPick value={sup} onPick={(v) => (setSup(v), setPicked(new Set()), setAmount(''))} />
         <Chips
           label={t('stkPay.branch')}
           options={(branches.data ?? []).map((b) => ({ id: b.id, label: b.name }))}
@@ -1076,6 +1113,37 @@ export function PaySupplierScreen() {
           value={mode}
           onChange={setMode}
         />
+        {dues.data && bills.length > 0 ? (
+          <View>
+            <Text style={kit.name}>{t('wp43.title')}</Text>
+            <Text style={kit.sub}>{t('wp43.hint')}</Text>
+            {bills.map((b) => {
+              const days = overdueDays(b.dueDate, today());
+              const on = picked.has(b.id);
+              return (
+                <Btn
+                  key={b.id}
+                  kind="ghost"
+                  label={[
+                    `${on ? '☑' : '☐'} ${b.number ?? b.invoiceNo}`,
+                    shortDate(b.invoiceDate),
+                    days > 0 ? t('wp43.overdue', { days }) : '',
+                    formatINR(b.outstanding),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  onPress={() => toggle(b.id)}
+                />
+              );
+            })}
+            {dues.data.count > bills.length ? (
+              <Text style={kit.sub}>{t('wp43.more', { shown: bills.length, count: dues.data.count })}</Text>
+            ) : null}
+          </View>
+        ) : null}
+        {dues.data?.advance && dec(dues.data.advance).gt(0) ? (
+          <Text style={kit.sub}>{t('wp43.advance', { amount: formatINR(dues.data.advance) })}</Text>
+        ) : null}
         <Field
           label={t('stkPay.amount')}
           value={amount}
@@ -1089,7 +1157,10 @@ export function PaySupplierScreen() {
         {extra && extra.gt(0) ? (
           <Text style={tone.warn}>{t('stkPay.advanceWarn', { extra: formatINR(extra.toFixed(2)) })}</Text>
         ) : null}
-        <Field label={t('stkPay.reference')} value={ref} onChange={setRef} />
+        {fc.wrap('reference', t('stkPay.reference'), (label) => (
+          <Field label={label} value={ref} onChange={setRef} />
+        ))}
+        <Missing names={missing} />
         <Msgs w={w} />
         <Btn
           label={t('stkPay.pay')}
@@ -1097,16 +1168,21 @@ export function PaySupplierScreen() {
           onPress={() =>
             void w.post(
               '/procurement/supplier-payments',
-              {
+              fc.strip({
                 supplierId: sup!.id,
                 branchId: branch,
                 paymentDate: date.trim(),
                 modeCode: mode,
-                amount: amount.trim(),
+                ...(() => {
+                  const p = spread(bills, picked, amount.trim());
+                  return p.allocations
+                    ? { amount: p.amount, allocations: p.allocations }
+                    : { amount: p.amount };
+                })(),
                 ...(blank(ref) ? { reference: ref.trim() } : {}),
-              },
+              }),
               t('stkPay.paid'),
-              { after: () => setAmount('') },
+              { after: () => (setAmount(''), setPicked(new Set())) },
             )
           }
         />

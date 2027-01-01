@@ -40,11 +40,9 @@ export default function DeskScreen() {
   const key = useActionKey();
   const tabs: { value: Tab; label: string }[] = [
     ...(s.can(SPERM.assign) ? [{ value: 'tasks' as Tab, label: t('desk.tabTasks') }] : []),
-    ...(s.can(SPERM.receivables)
-      ? [
-          { value: 'writeoffs' as Tab, label: t('desk.tabWriteoffs') },
-          { value: 'settlements' as Tab, label: t('desk.tabSettlements') },
-        ]
+    ...(s.can(SPERM.writeoffView) ? [{ value: 'writeoffs' as Tab, label: t('desk.tabWriteoffs') }] : []),
+    ...(s.can(SPERM.settlementView)
+      ? [{ value: 'settlements' as Tab, label: t('desk.tabSettlements') }]
       : []),
     ...(s.can(ADJ_PERM.view) ? [{ value: 'adjustments' as Tab, label: t('wp1.adj.tab') }] : []),
   ];
@@ -78,7 +76,7 @@ export default function DeskScreen() {
   const eff = useQuery({
     queryKey: skey(s.userId, 'desk-eff'),
     queryFn: ({ signal }) => fetchEfficiency(s.client!, signal),
-    enabled: ready && shown === 'tasks' && s.can(SPERM.assign),
+    enabled: ready && shown === 'tasks' && s.can(SPERM.efficiency),
     retry: retryNetworkOnce,
   });
   const staff = useQuery({
@@ -90,13 +88,13 @@ export default function DeskScreen() {
   const wo = useQuery({
     queryKey: skey(s.userId, 'writeoffs'),
     queryFn: ({ signal }) => fetchWriteOffs(s.client!, signal),
-    enabled: ready && shown === 'writeoffs' && s.can(SPERM.receivables),
+    enabled: ready && shown === 'writeoffs' && s.can(SPERM.writeoffView),
     retry: retryNetworkOnce,
   });
   const st = useQuery({
     queryKey: skey(s.userId, 'settlements'),
     queryFn: ({ signal }) => fetchSettlements(s.client!, signal),
-    enabled: ready && shown === 'settlements' && s.can(SPERM.receivables),
+    enabled: ready && shown === 'settlements' && s.can(SPERM.settlementView),
     retry: retryNetworkOnce,
   });
   const modes = useQuery({
@@ -365,7 +363,7 @@ export default function DeskScreen() {
 
       {shown === 'writeoffs' ? (
         <>
-          {s.can(SPERM.receivables) ? (
+          {s.can(SPERM.writeoffView) ? (
             <ShareButton
               label={t('wp11.csv')}
               load={() => shareCsv(s.client!, '/credit/write-offs/export.csv', {}, 'write-offs.csv')}
