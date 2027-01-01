@@ -141,6 +141,10 @@ export interface VisitBody {
   notes?: string;
   /** The device's own reference: the server stores a repeated one once. Same value as the Idempotency-Key of the action. */
   offlineRef: string;
+  /** Sent only when the person asked to save the location with this visit. */
+  lat?: string;
+  lng?: string;
+  locationConsent?: true;
 }
 export interface BeatBody {
   planDate: string;

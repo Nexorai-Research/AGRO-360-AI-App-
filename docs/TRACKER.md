@@ -1889,4 +1889,4 @@ Found by listing the fields the server accepts that the web sends and the app ne
 | Cost centre on voucher lines, expenses, petty cash spend, recurring expenses, budgets | DONE (request bodies tested; the picker itself is not) | `__tests__/wp64.test.tsx` |
 | Promise reminder 3 days before; survey number on a plot | DONE (request bodies tested) | `__tests__/wp64.test.tsx` |
 | Marketing company on a brand | BUILT, no test of its own | - |
-| Location on a field visit, as the web sends with consent | NOT BUILT: the app's location permission text covers check in and out only, owner decides | - |
+| Location on a field visit, only when the person asks (owner approved, permission text updated) | DONE with mocks; not tried on a phone | `__tests__/wp64-visit.test.tsx` |

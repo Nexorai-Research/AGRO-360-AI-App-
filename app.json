@@ -21,7 +21,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "AGRO 360 AI uses your location only when you check in or out, and only if you agree."
+          "locationWhenInUsePermission": "AGRO 360 AI uses your location only when you check in or out or save a field visit, and only if you agree."
         }
       ],
       [
