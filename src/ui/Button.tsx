@@ -6,8 +6,11 @@ export function Button({
   onPress,
   kind = 'primary',
   disabled,
+  a11yLabel,
 }: {
   label: string;
+  /** What a screen reader says when the visible word alone does not tell which row it is. */
+  a11yLabel?: string;
   onPress: () => void;
   kind?: 'primary' | 'ghost';
   disabled?: boolean;
@@ -15,7 +18,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={a11yLabel ?? label}
       disabled={disabled}
       onPress={onPress}
       android_ripple={{ color: kind === 'ghost' ? colors.brandSoft : 'rgba(255,255,255,0.22)' }}

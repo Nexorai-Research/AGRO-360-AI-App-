@@ -28,6 +28,7 @@ import {
   type PickedProduct,
 } from './kit';
 import { Missing, useFieldRules } from '../adm/fieldcfg';
+import { GrnActions } from '../purchase/GrnActions';
 import { ListFilters } from '../lists/ListFilters';
 import { distinct, emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
 import { humanCode } from '@/format';
@@ -449,7 +450,7 @@ interface Grn {
 function GrnCard({ g }: { g: Grn }) {
   const { t, can } = useStk();
   const w = useWrite();
-  const [ask, setAsk] = useState<'approve-exception' | 'reverse' | null>(null);
+  const [ask, setAsk] = useState<'approve-exception' | null>(null);
   const [reason, setReason] = useState('');
   return (
     <Card>
@@ -471,34 +472,22 @@ function GrnCard({ g }: { g: Grn }) {
             }
           />
         ) : null}
-        {g.status === 'DRAFT' && can('purchase.grn.create') ? (
-          <Btn
-            kind="ghost"
-            label={t('stkGrn.discard')}
-            disabled={w.busy}
-            onPress={() =>
-              void w.post(`/procurement/goods-receipts/${g.id}/cancel`, undefined, t('stkGrn.discarded'))
-            }
-          />
-        ) : null}
         {g.status === 'DRAFT' && can('purchase.grn.approve_exception') ? (
           <Btn kind="ghost" label={t('stkGrn.approveOver')} onPress={() => setAsk('approve-exception')} />
         ) : null}
-        {g.status === 'RECEIVED' && can('purchase.grn.reverse') ? (
-          <Btn kind="ghost" label={t('stkGrn.reverse')} onPress={() => setAsk('reverse')} />
-        ) : null}
       </View>
+      <GrnActions g={g} />
       {ask ? (
         <>
           <Field label={t('stkGrn.reason')} value={reason} onChange={setReason} />
           <Btn
-            label={t(ask === 'reverse' ? 'stkGrn.reverseNow' : 'stkGrn.approveNow')}
+            label={t('stkGrn.approveNow')}
             disabled={w.busy || reason.trim().length < 5}
             onPress={() =>
               void w.post(
                 `/procurement/goods-receipts/${g.id}/${ask}`,
                 { reason: reason.trim() },
-                t(ask === 'reverse' ? 'stkGrn.reversed' : 'stkGrn.approved'),
+                t('stkGrn.approved'),
                 { after: () => setAsk(null) },
               )
             }

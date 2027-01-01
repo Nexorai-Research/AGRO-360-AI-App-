@@ -10,6 +10,7 @@ export const PERM = {
   barcode: 'product.barcode',
   price: 'pricing.manage',
   cost: 'inventory.value.view',
+  regulated: 'product.regulated',
 } as const;
 
 export interface Product {
@@ -38,6 +39,9 @@ export interface Product {
   sellingPrice: Amount | null;
   purchasePrice: Amount | null;
   primaryBarcode: string | null;
+  /** The compliance switches of the product (PATCH /products/:id, needs product.regulated). */
+  banned?: boolean;
+  saleBlocked?: boolean;
 }
 export interface Ref {
   id: string;

@@ -22,9 +22,20 @@ import {
   rejectAdjustment,
   type Adjustment,
 } from './api';
+import { ListFilters } from '../lists/ListFilters';
+import { emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
 import { checkDelta, costAllowed, validCost } from './logic';
 
 const isNetwork = (e: unknown) => e instanceof ApiError && e.code === 'NETWORK';
+
+const STATUSES = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CANCELLED'];
+/** Search and filters of the web's adjustments list: number, reason, status and date. */
+export const adjustmentAccessors = {
+  text: (a: Adjustment) => `${a.number} ${a.reasonCode} ${a.status}`,
+  status: (a: Adjustment) => a.status,
+  date: (a: Adjustment) => a.adjustmentDate,
+  pick: { reason: (a: Adjustment) => a.reasonCode },
+};
 
 export default function AdjustmentsScreen() {
   const { t } = useTranslation();
@@ -48,6 +59,7 @@ export default function AdjustmentsScreen() {
   const [msg, setMsg] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorMessage | null>(null);
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<ListFilter>(emptyFilter());
 
   const list = useQuery({
     queryKey: ikey(userId, 'adjustments'),
@@ -118,6 +130,8 @@ export default function AdjustmentsScreen() {
       />
     );
   }
+
+  const shown = filterRows(list.data ?? [], filter, adjustmentAccessors);
 
   return (
     <ScrollView contentContainerStyle={kit.page} keyboardShouldPersistTaps="handled">
@@ -221,8 +235,27 @@ export default function AdjustmentsScreen() {
         </Card>
       ) : null}
 
+      {!form ? (
+        <ListFilters
+          value={filter}
+          onChange={setFilter}
+          searchLabel={t('wp57.adjustSearch')}
+          statuses={STATUSES}
+          selects={[
+            {
+              key: 'reason',
+              label: t('wp57.reasonFilter'),
+              options: ADJUST_REASONS.map((r) => ({ id: r, label: r })),
+            },
+          ]}
+          dates
+        />
+      ) : null}
       {(list.data ?? []).length === 0 ? <Text style={kit.sub}>{t('adjust.empty')}</Text> : null}
-      {(list.data ?? []).map((a) => (
+      {(list.data ?? []).length > 0 && shown.length === 0 ? (
+        <Text style={kit.sub}>{t('wp31.noMatch')}</Text>
+      ) : null}
+      {shown.map((a) => (
         <Card key={a.id}>
           <Text style={kit.name}>
             {a.number} · {a.status}

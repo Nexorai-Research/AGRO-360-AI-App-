@@ -33,8 +33,8 @@ import {
 } from './kit';
 import { checkRule, parseOpeningCsv } from './logic';
 import { Missing, useFieldRules } from '../adm/fieldcfg';
-import { ListFilters } from '../lists/ListFilters';
-import { emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
+import { ClearFilters, ListFilters } from '../lists/ListFilters';
+import { emptyFilter, filterRows, type ListFilter, distinct } from '../lists/list-filter';
 
 const money = (v: string | null | undefined) => (v === null || v === undefined ? null : formatINR(v));
 
@@ -81,6 +81,7 @@ export function LedgerScreen() {
       {product ? (
         <Btn kind="ghost" label={t('stkLedger.clearProduct')} onPress={() => setProduct(null)} />
       ) : null}
+      <ClearFilters show={type !== '' || product !== null} onClear={() => (setType(''), setProduct(null))} />
       <Read<{ items: Movement[]; currentBalance: string | null }>
         path="/inventory/ledger"
         query={{ limit: 100, type: type || undefined, product: product?.id }}
@@ -694,6 +695,16 @@ function RuleForm({ preset, onDone }: { preset?: Rule; onDone: () => void }) {
 
 export function ReorderScreen() {
   const { t, can } = useStk();
+  const [alertFilter, setAlertFilter] = useState<ListFilter>(emptyFilter());
+  const [ruleFilter, setRuleFilter] = useState<ListFilter>(emptyFilter());
+  const branchName = (b: string | null) => b ?? t('stkReorder.allBranches');
+  const branchSelect = (rows: { branchName: string | null }[]) => [
+    {
+      key: 'branch',
+      label: t('wp57.branch'),
+      options: distinct(rows, (r) => branchName(r.branchName)).map((b) => ({ id: b, label: b })),
+    },
+  ];
   const w = useWrite();
   const [form, setForm] = useState<Rule | 'new' | null>(null);
   const manage = can('inventory.reorder.manage');
@@ -701,26 +712,41 @@ export function ReorderScreen() {
     <Page title={t('stkReorder.title')} hint={t('stkReorder.hint')} allowed={can('inventory.view')}>
       <Text style={kit.name}>{t('stkReorder.alerts')}</Text>
       <Read<{ items: Alert[] }> path="/alerts" query={{ type: 'LOW_STOCK' }}>
-        {(d) => (
-          <>
-            {d.items.length === 0 ? <Empty text={t('stkReorder.noAlerts')} /> : null}
-            {d.items.map((a, i) => (
-              <Card key={i}>
-                <Text style={kit.name}>
-                  {a.skuCode} {a.skuName}
-                </Text>
-                <Text style={kit.sub}>
-                  {[
-                    a.branchName,
-                    t('stkReorder.avail', { qty: formatQty(a.qty) }),
-                    t('stkReorder.levelIs', { qty: formatQty(a.threshold) }),
-                    shortDate(a.openedAt),
-                  ].join(' · ')}
-                </Text>
-              </Card>
-            ))}
-          </>
-        )}
+        {(d) => {
+          const shown = filterRows(d.items, alertFilter, {
+            text: (a) => `${a.skuCode} ${a.skuName} ${a.branchName}`,
+            date: (a) => a.openedAt,
+            pick: { branch: (a) => branchName(a.branchName) },
+          });
+          return (
+            <>
+              <ListFilters
+                value={alertFilter}
+                onChange={setAlertFilter}
+                searchLabel={t('wp57.alertSearch')}
+                selects={branchSelect(d.items)}
+                dates
+              />
+              {d.items.length === 0 ? <Empty text={t('stkReorder.noAlerts')} /> : null}
+              {d.items.length > 0 && shown.length === 0 ? <Empty text={t('wp31.noMatch')} /> : null}
+              {shown.map((a, i) => (
+                <Card key={i}>
+                  <Text style={kit.name}>
+                    {a.skuCode} {a.skuName}
+                  </Text>
+                  <Text style={kit.sub}>
+                    {[
+                      a.branchName,
+                      t('stkReorder.avail', { qty: formatQty(a.qty) }),
+                      t('stkReorder.levelIs', { qty: formatQty(a.threshold) }),
+                      shortDate(a.openedAt),
+                    ].join(' · ')}
+                  </Text>
+                </Card>
+              ))}
+            </>
+          );
+        }}
       </Read>
       <Text style={kit.name}>{t('stkReorder.rules')}</Text>
       {manage ? <Btn label={t('stkReorder.set')} onPress={() => setForm(form ? null : 'new')} /> : null}
@@ -733,42 +759,55 @@ export function ReorderScreen() {
         />
       ) : null}
       <Read<{ items: Rule[] }> path="/inventory/reorder-rules" query={{ limit: 200 }}>
-        {(d) => (
-          <>
-            {d.items.length === 0 ? <Empty text={t('stkReorder.noRules')} /> : null}
-            {d.items.map((r) => (
-              <Card key={`${r.skuId}|${r.branchId}`}>
-                <Text style={kit.name}>
-                  {r.skuCode} {r.skuName}
-                </Text>
-                <Text style={kit.sub}>{r.branchName ?? t('stkReorder.allBranches')}</Text>
-                <Line label={t('stkReorder.min')} value={formatQty(r.minQty)} />
-                <Line label={t('stkReorder.level')} value={r.reorderLevel} />
-                <Line label={t('stkReorder.max')} value={formatQty(r.maxQty)} />
-                <Line label={t('stkReorder.qty')} value={formatQty(r.reorderQty)} />
-                {manage ? (
-                  <View style={kit.row}>
-                    <Btn kind="ghost" label={t('stkReorder.edit')} onPress={() => setForm(r)} />
-                    {r.branchId ? (
-                      <Btn
-                        kind="ghost"
-                        label={t('stkReorder.remove')}
-                        disabled={w.busy}
-                        onPress={() =>
-                          void w.del(
-                            `/inventory/reorder-rules/${r.skuId}/${r.branchId}`,
-                            undefined,
-                            t('stkReorder.removed'),
-                          )
-                        }
-                      />
-                    ) : null}
-                  </View>
-                ) : null}
-              </Card>
-            ))}
-          </>
-        )}
+        {(d) => {
+          const shown = filterRows(d.items, ruleFilter, {
+            text: (r) => `${r.skuCode} ${r.skuName} ${branchName(r.branchName)}`,
+            pick: { branch: (r) => branchName(r.branchName) },
+          });
+          return (
+            <>
+              <ListFilters
+                value={ruleFilter}
+                onChange={setRuleFilter}
+                searchLabel={t('wp57.ruleSearch')}
+                selects={branchSelect(d.items)}
+              />
+              {d.items.length === 0 ? <Empty text={t('stkReorder.noRules')} /> : null}
+              {d.items.length > 0 && shown.length === 0 ? <Empty text={t('wp31.noMatch')} /> : null}
+              {shown.map((r) => (
+                <Card key={`${r.skuId}|${r.branchId}`}>
+                  <Text style={kit.name}>
+                    {r.skuCode} {r.skuName}
+                  </Text>
+                  <Text style={kit.sub}>{r.branchName ?? t('stkReorder.allBranches')}</Text>
+                  <Line label={t('stkReorder.min')} value={formatQty(r.minQty)} />
+                  <Line label={t('stkReorder.level')} value={r.reorderLevel} />
+                  <Line label={t('stkReorder.max')} value={formatQty(r.maxQty)} />
+                  <Line label={t('stkReorder.qty')} value={formatQty(r.reorderQty)} />
+                  {manage ? (
+                    <View style={kit.row}>
+                      <Btn kind="ghost" label={t('stkReorder.edit')} onPress={() => setForm(r)} />
+                      {r.branchId ? (
+                        <Btn
+                          kind="ghost"
+                          label={t('stkReorder.remove')}
+                          disabled={w.busy}
+                          onPress={() =>
+                            void w.del(
+                              `/inventory/reorder-rules/${r.skuId}/${r.branchId}`,
+                              undefined,
+                              t('stkReorder.removed'),
+                            )
+                          }
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
+                </Card>
+              ))}
+            </>
+          );
+        }}
       </Read>
     </Page>
   );
@@ -815,6 +854,10 @@ export function ValuationScreen() {
         ]}
         value={groupBy}
         onChange={setGroupBy}
+      />
+      <ClearFilters
+        show={asOn !== '' || groupBy !== 'sku'}
+        onClear={() => (setAsOn(''), setGroupBy('sku'))}
       />
       <Read<Valuation>
         path="/inventory/valuation"

@@ -1,7 +1,14 @@
 import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Chips, Field, kit } from '@/ui/kit';
-import { rangeProblem, type ListFilter } from './list-filter';
+import { Button } from '@/ui/Button';
+import { emptyFilter, isFiltered, rangeProblem, type ListFilter } from './list-filter';
+
+/** The web's "Clear filters": only there while something is filtered. */
+export function ClearFilters({ show, onClear }: { show: boolean; onClear: () => void }) {
+  const { t } = useTranslation();
+  return show ? <Button kind="ghost" label={t('wp57.clear')} onPress={onClear} /> : null;
+}
 
 /**
  * The search and filters of the web's lists, in one block: a search box, an optional status filter (only the statuses the list has), an optional
@@ -15,6 +22,9 @@ export function ListFilters({
   statusLabel,
   dates = false,
   paidBy = false,
+  selects = [],
+  extraFiltered = false,
+  onClear,
 }: {
   value: ListFilter;
   onChange: (f: ListFilter) => void;
@@ -24,6 +34,11 @@ export function ListFilters({
   statusLabel?: (s: string) => string;
   dates?: boolean;
   paidBy?: boolean;
+  /** Further filters, kept in value.pick under their key; "All" is offered first. */
+  selects?: { key: string; label: string; options: { id: string; label: string }[] }[];
+  /** A filter the screen keeps itself (server-side chips) is set: "Clear filters" is offered and calls onClear too. */
+  extraFiltered?: boolean;
+  onClear?: () => void;
 }) {
   const { t } = useTranslation();
   const problem = dates ? rangeProblem(value.from, value.to) : null;
@@ -42,6 +57,15 @@ export function ListFilters({
           onChange={(status) => set({ status })}
         />
       ) : null}
+      {selects.map((sel) => (
+        <Chips
+          key={sel.key}
+          label={sel.label}
+          options={[{ id: '', label: t('wp31.all') }, ...sel.options]}
+          value={value.pick?.[sel.key] ?? ''}
+          onChange={(v) => set({ pick: { ...value.pick, [sel.key]: v } })}
+        />
+      ))}
       {paidBy ? (
         <Chips
           label={t('wp31.paidBy')}
@@ -72,6 +96,13 @@ export function ListFilters({
           {problem ? <Text style={kit.sub}>{t(`wp31.range.${problem}`)}</Text> : null}
         </>
       ) : null}
+      <ClearFilters
+        show={isFiltered(value) || extraFiltered}
+        onClear={() => {
+          onChange(emptyFilter());
+          onClear?.();
+        }}
+      />
     </>
   );
 }
