@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthProvider';
 import { ApiError, errorMessage } from '@/api/errors';
 import { dec } from '@/money';
-import { ModuleGrid } from './ModuleGrid';
+import { router } from 'expo-router';
 import HomeExtras from './HomeExtras';
 import { ProfileCard } from './ProfileCard';
 import { Button } from '@/ui/Button';
@@ -111,7 +110,6 @@ function Trend({ data }: { data: OwnerDashboard['trend'] }) {
 
 export default function HomeScreen() {
   const { t, i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { me, client } = useAuth();
   const userId = me?.userId ?? '';
   const [showSummary, setShowSummary] = useSummaryFlag();
@@ -128,15 +126,13 @@ export default function HomeScreen() {
 
   const header = (
     <View style={s.hero}>
-      <View pointerEvents="none" style={[s.eye, s.eyeOuter]} />
-      <View pointerEvents="none" style={[s.eye, s.eyeMid]} />
-      <View pointerEvents="none" style={[s.eye, s.eyeIn]} />
-      <View pointerEvents="none" style={[s.eye, s.eyeCore]} />
       <Text style={s.title}>{t('home.title')}</Text>
       {q.data ? (
         <Text style={s.heroSub}>{t('home.updated', { time: formatClock(q.data.asOf, i18n.language) })}</Text>
       ) : null}
-      <View style={s.goldLine} />
+      <Pressable accessibilityRole="button" style={s.reports} onPress={() => router.push('/reports' as never)}>
+        <Text style={s.reportsTxt}>{t('shell.seeReports')}</Text>
+      </Pressable>
     </View>
   );
 
@@ -189,7 +185,7 @@ export default function HomeScreen() {
     <FlatList
       testID="home-list"
       style={s.list}
-      contentContainerStyle={[s.content, { paddingTop: 16 + insets.top }]}
+      contentContainerStyle={s.content}
       data={denied || !showSummary ? [] : tiles}
       keyExtractor={(x) => x.id}
       numColumns={2}
@@ -205,7 +201,6 @@ export default function HomeScreen() {
       ListHeaderComponent={
         <View>
           {header}
-          <ModuleGrid />
           <View style={s.switchRow}>
             <Text style={s.switchLabel}>{t('home.summary')}</Text>
             <Switch
@@ -236,45 +231,40 @@ const s = StyleSheet.create({
   list: { backgroundColor: colors.bg },
   content: { padding: 16, gap: 12 },
   col: { gap: 12 },
-  hero: {
-    backgroundColor: colors.deep,
-    borderRadius: 28,
-    padding: 22,
-    paddingTop: 34,
-    gap: 4,
-    marginBottom: 14,
-    overflow: 'hidden',
-    elevation: 6,
+  hero: { ...surface.card, padding: 18, gap: 6, marginBottom: 12 },
+  heroSub: { color: colors.muted, fontSize: 14 },
+  reports: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+    borderRadius: 999,
+    backgroundColor: colors.brandSoft,
+    marginTop: 6,
   },
-  eye: { position: 'absolute', borderRadius: 999 },
-  eyeOuter: { width: 170, height: 170, right: -50, top: -50, backgroundColor: colors.gold, opacity: 0.9 },
-  eyeMid: { width: 136, height: 136, right: -33, top: -33, backgroundColor: colors.brand2 },
-  eyeIn: { width: 96, height: 96, right: -13, top: -13, backgroundColor: colors.sapphire },
-  eyeCore: { width: 46, height: 46, right: 12, top: 12, backgroundColor: colors.plum },
-  heroSub: { color: 'rgba(255,255,255,0.8)', fontSize: 14 },
-  goldLine: { width: 56, height: 3, borderRadius: 2, backgroundColor: colors.gold, marginTop: 10 },
+  reportsTxt: { color: colors.brand, fontSize: 15, fontWeight: '600' },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: '#fff',
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     paddingHorizontal: 16,
     paddingVertical: 8,
     marginVertical: 8,
   },
   switchLabel: { fontSize: 16, fontWeight: '700', color: colors.ink },
-  title: { fontSize: 28, fontWeight: '800', color: '#fff', letterSpacing: -0.6, maxWidth: '72%' },
+  title: { fontSize: 20, fontWeight: '700', color: colors.ink },
   sub: { color: colors.muted },
   center: { alignItems: 'center', gap: 8, padding: 24 },
   tile: {
     flex: 1,
     backgroundColor: colors.card,
     borderRadius: radius,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     borderLeftWidth: 4,
     padding: 12,
     gap: 4,

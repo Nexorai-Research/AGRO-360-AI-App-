@@ -1822,3 +1822,29 @@ Not built: the web's "Start this product's tax from the bill date", "Map HSN" an
 ## Phases 55 to 59: merged and checked together (1 January 2027)
 
 Typecheck, lint (no errors) and the full test suite (145 suites, 1805 tests) were run on the merged code, mocked API only. Nothing was run on a phone or against the real backend. Hindi and Marathi texts need a native speaker check; the other languages are only partly translated.
+
+## Sign-in screen: keyboard covered the password field (1 January 2027)
+
+| Item | State |
+| --- | --- |
+| On Android the keyboard hid the password field and the sign-in button (`app/login.tsx`) | Fixed. Checked by hand on the Pixel_9a emulator in Expo Go. No automated test, so not marked DONE. Not checked on a real phone or iOS |
+| Other screens with inputs near the bottom | Not checked; they have no keyboard handling (only the assistant screen has it) |
+
+## Sign-in screen: shorter (1 January 2027)
+
+| Item | State |
+| --- | --- |
+| Feature list removed; button reads "Sign in"; Show / Hide sits inside the password field | Built. Checked by hand on the emulator. No automated test of the screen, so not marked DONE. Languages other than English, Hindi and Marathi show "Show" / "Hide" in English |
+
+## New app shell and look (1 January 2027, branch ui-redesign)
+
+- Light blue and white theme with a red main action. Bottom tabs Home, Dashboard, Items, Menu; shop name header on those tabs; a back bar on other screens; tabs hide while the keyboard is up.
+- Home shows the latest bills or customers, quick links and "Add new sale". Menu groups every screen. The module cards and their on/off switches are no longer reachable on screen (their code is still there).
+- Checked: typecheck and lint (no errors); automated tests pass (the screen-error test needs `--modulePathIgnorePatterns='<rootDir>/.claude/'` because of a leftover folder in `.claude`); 11 navigation checks by UI automation on the Android emulator against the test server.
+- Not checked: a real phone, iOS, Hindi and Marathi on the new screens, print and share from the Home bill cards.
+
+## Calmer look and hidden filters (1 January 2027, branch ui-redesign)
+
+- Muted colours, a clear border on cards, chips and boxes. List filters (status, dates, branch, warehouse, report period) sit behind a "Filters" button; search stays visible. On Items the two top buttons share a line.
+- Tests: the screen tests run with the filter panel open (set in `jest.setup.ts`); `__tests__/filter-box.test.tsx` covers the button.
+- Checked: typecheck, lint, automated tests; Home and Items seen on the Android emulator. Not checked on the emulator: the other screens. The APK and demo video made earlier today show the older look.

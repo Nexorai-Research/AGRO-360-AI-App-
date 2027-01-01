@@ -57,19 +57,17 @@ beforeEach(async () => {
 });
 
 describe('home summary switch', () => {
-  it('is on by default: numbers and the module cards both show', async () => {
+  it('is on by default: numbers show', async () => {
     await wrap();
     expect(await screen.findByText('Bills today')).toBeTruthy();
     expect(screen.getByTestId('summary-switch').props.value).toBe(true);
-    expect(screen.getByTestId('module-ops')).toBeTruthy();
   });
 
-  it('switching off hides the numbers, keeps the cards and remembers the choice', async () => {
+  it('switching off hides the numbers and remembers the choice', async () => {
     await wrap();
     await screen.findByText('Bills today');
     await fireEvent(screen.getByTestId('summary-switch'), 'valueChange', false);
     await waitFor(() => expect(screen.queryByText('Bills today')).toBeNull());
-    expect(screen.getByTestId('module-ops')).toBeTruthy();
     expect(await SecureStore.getItemAsync('agro360.home.summary')).toBe('off');
   });
 

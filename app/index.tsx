@@ -1,7 +1,7 @@
-import HomeScreen from '@/features/home/HomeScreen';
+import TransactionsScreen from '@/features/shell/TransactionsScreen';
 import { useOpensSetupFirst } from '@/features/shopsetup/useOpensSetupFirst';
 
 export default function Home() {
   useOpensSetupFirst();
-  return <HomeScreen />;
+  return <TransactionsScreen />;
 }

@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -44,10 +45,12 @@ export default function ProductsScreen() {
   return (
     <ScrollView contentContainerStyle={kit.page} keyboardShouldPersistTaps="handled">
       <Text style={kit.title}>{t('products.title')}</Text>
-      {can(PERM.create) ? (
-        <Button label={t('products.new')} onPress={() => router.push('/products/form' as never)} />
-      ) : null}
-      <LabelSheet />
+      <View style={kit.row}>
+        {can(PERM.create) ? (
+          <Button label={t('products.new')} onPress={() => router.push('/products/form' as never)} />
+        ) : null}
+        <LabelSheet />
+      </View>
       <TextInput
         value={search}
         onChangeText={setSearch}
@@ -56,8 +59,8 @@ export default function ProductsScreen() {
         autoCorrect={false}
         style={{
           minHeight: 48,
-          borderWidth: 1,
-          borderColor: colors.line,
+          borderWidth: 1.5,
+          borderColor: colors.edge,
           borderRadius: radius,
           paddingHorizontal: 12,
           fontSize: 16,
@@ -65,6 +68,7 @@ export default function ProductsScreen() {
           color: colors.ink,
         }}
       />
+      <FilterBox active={status !== 'ACTIVE'}>
       <Chips
         label={t('products.status')}
         options={(['ACTIVE', 'INACTIVE', 'ARCHIVED', ''] as const).map((s) => ({
@@ -74,6 +78,7 @@ export default function ProductsScreen() {
         value={status}
         onChange={setStatus}
       />
+      </FilterBox>
       <ClearFilters
         show={search !== '' || status !== 'ACTIVE'}
         onClear={() => (setSearch(''), setQ(''), setStatus('ACTIVE'))}

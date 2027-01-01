@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
@@ -68,6 +69,7 @@ export function LedgerScreen() {
   const [product, setProduct] = useState<PickedProduct | null>(null);
   return (
     <Page title={t('stkLedger.title')} hint={t('stkLedger.hint')} allowed={can('inventory.view')}>
+      <FilterBox active={type !== '' || product !== null}>
       <Chips
         label={t('stkLedger.type')}
         options={[
@@ -81,6 +83,7 @@ export function LedgerScreen() {
       {product ? (
         <Btn kind="ghost" label={t('stkLedger.clearProduct')} onPress={() => setProduct(null)} />
       ) : null}
+      </FilterBox>
       <ClearFilters show={type !== '' || product !== null} onClear={() => (setType(''), setProduct(null))} />
       <Read<{ items: Movement[]; currentBalance: string | null }>
         path="/inventory/ledger"

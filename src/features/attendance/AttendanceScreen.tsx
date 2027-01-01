@@ -325,8 +325,8 @@ const s = StyleSheet.create({
   row: {
     backgroundColor: colors.card,
     borderRadius: radius,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     padding: 12,
     gap: 4,
   },

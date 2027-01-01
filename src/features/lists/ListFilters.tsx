@@ -2,6 +2,7 @@ import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Chips, Field, kit } from '@/ui/kit';
 import { Button } from '@/ui/Button';
+import { FilterBox } from '@/ui/FilterBox';
 import { emptyFilter, isFiltered, rangeProblem, type ListFilter } from './list-filter';
 
 /** The web's "Clear filters": only there while something is filtered. */
@@ -46,6 +47,8 @@ export function ListFilters({
   return (
     <>
       <Field label={searchLabel} value={value.q} onChange={(q) => set({ q })} />
+      {(statuses && statuses.length > 0) || selects.length > 0 || paidBy || dates ? (
+        <FilterBox active={isFiltered({ ...value, q: '' }) || extraFiltered}>
       {statuses && statuses.length > 0 ? (
         <Chips
           label={t('wp31.status')}
@@ -95,6 +98,8 @@ export function ListFilters({
           />
           {problem ? <Text style={kit.sub}>{t(`wp31.range.${problem}`)}</Text> : null}
         </>
+      ) : null}
+        </FilterBox>
       ) : null}
       <ClearFilters
         show={isFiltered(value) || extraFiltered}

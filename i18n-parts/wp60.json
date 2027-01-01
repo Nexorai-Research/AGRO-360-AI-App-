@@ -1,0 +1,20 @@
+{
+  "en": {
+    "login": {
+      "showShort": "Show",
+      "hideShort": "Hide"
+    }
+  },
+  "hi": {
+    "login": {
+      "showShort": "दिखाएँ",
+      "hideShort": "छिपाएँ"
+    }
+  },
+  "mr": {
+    "login": {
+      "showShort": "दाखवा",
+      "hideShort": "लपवा"
+    }
+  }
+}

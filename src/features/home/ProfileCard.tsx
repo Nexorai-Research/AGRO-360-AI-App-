@@ -182,8 +182,8 @@ const s = StyleSheet.create({
   card: {
     backgroundColor: '#fff',
     borderRadius: 26,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     overflow: 'hidden',
     elevation: 4,
     shadowColor: '#0d1a12',
@@ -244,8 +244,8 @@ const s = StyleSheet.create({
   search: {
     minHeight: 48,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     backgroundColor: '#f4f8f8',
     paddingHorizontal: 14,
     fontSize: 15,

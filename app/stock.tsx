@@ -1,3 +1,4 @@
+import { FilterBox } from '../src/ui/FilterBox';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -205,6 +206,7 @@ export default function StockScreen() {
         <Button label={t('stock.scan')} onPress={() => setScanning(true)} />
       </View>
 
+      <FilterBox active={Boolean(place)}>
       {tab === 'stock' ? (
         <View style={s.searchRow}>
           <TextInput
@@ -218,6 +220,7 @@ export default function StockScreen() {
           />
         </View>
       ) : null}
+      </FilterBox>
       <ClearFilters
         show={Boolean(text || place || branch || warehouse || product)}
         onClear={() => {
@@ -236,6 +239,7 @@ export default function StockScreen() {
       ) : null}
       {scanError ? <Banner tone="danger" text={scanError} /> : null}
 
+      <FilterBox active={Boolean(branch || warehouse) || (tab === 'batches' && view !== 'withStock')}>
       {tab === 'batches' ? (
         <View style={s.row}>
           <Chip
@@ -278,6 +282,7 @@ export default function StockScreen() {
         </ScrollView>
       ) : null}
 
+      </FilterBox>
       <View style={s.body}>{body}</View>
 
       <BarcodeScanner
@@ -310,8 +315,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     justifyContent: 'center',
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     backgroundColor: colors.card,
   },
   chipOn: { backgroundColor: colors.brand, borderColor: colors.brand },

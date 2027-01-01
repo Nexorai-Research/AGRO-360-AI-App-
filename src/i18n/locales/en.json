@@ -23,7 +23,9 @@
     "denied": "Signed in, but this account cannot use the app.",
     "show": "Show password",
     "hide": "Hide password",
-    "client": "This app is not set up on the server yet (sign-in client missing). Ask your administrator."
+    "client": "This app is not set up on the server yet (sign-in client missing). Ask your administrator.",
+    "showShort": "Show",
+    "hideShort": "Hide"
   },
   "home": {
     "hello": "Hello, {{name}}",
@@ -9347,5 +9349,40 @@
     "noMobile": "{{name}} was added, but the mobile number was not saved: {{why}}",
     "goOn": "Continue",
     "supplierNotListed": "Supplier not in list: add it (bill {{n}})"
+  },
+  "shell": {
+    "filters": "Filters",
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "items": "Items",
+    "menu": "Menu",
+    "back": "Back",
+    "notifications": "Daily digest",
+    "settings": "Settings",
+    "myShop": "My shop",
+    "bills": "Bills",
+    "parties": "Customers",
+    "quick": "Quick links",
+    "newBill": "New bill",
+    "salesReport": "Sales report",
+    "showAll": "Show all",
+    "addSale": "Add new sale",
+    "sale": "SALE",
+    "cancelled": "CANCELLED",
+    "total": "Total",
+    "onCredit": "On credit",
+    "print": "Print",
+    "share": "Share",
+    "more": "More",
+    "noBills": "No bills yet. Add your first sale.",
+    "noParties": "No customers yet.",
+    "seeReports": "See reports",
+    "business": "My business",
+    "saleGroup": "Sale",
+    "purchaseGroup": "Purchase",
+    "stockGroup": "Items and stock",
+    "money": "Cash, bank and accounts",
+    "utilities": "Important utilities",
+    "others": "Others"
   }
 }

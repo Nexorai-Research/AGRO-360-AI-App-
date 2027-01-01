@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { ConfirmBox } from '@/ui/ConfirmBox';
 import { useState } from 'react';
 import { ScrollView, Text, TextInput } from 'react-native';
@@ -132,6 +133,7 @@ export default function DocumentsScreen() {
         style={k.input}
       />
       <Button kind="ghost" label={t('documents.searchNow')} onPress={() => setQ(text)} />
+      <FilterBox active={status !== '' || category !== ''}>
       <Chips
         value={status}
         label={t('documents.statusFilter')}
@@ -150,6 +152,7 @@ export default function DocumentsScreen() {
           ...DOC_CATEGORIES.map((c): [string, string] => [c, t(`documents.category.${c}`)]),
         ]}
       />
+      </FilterBox>
       <ClearFilters
         show={text !== '' || q !== '' || category !== '' || status !== ''}
         onClear={() => (setText(''), setQ(''), setCategory(''), setStatus(''))}

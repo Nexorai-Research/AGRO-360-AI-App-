@@ -196,8 +196,8 @@ export function Area({
         autoCapitalize="none"
         style={{
           minHeight: 120,
-          borderWidth: 1,
-          borderColor: colors.line,
+          borderWidth: 1.5,
+          borderColor: colors.edge,
           borderRadius: 8,
           padding: 10,
           fontSize: 15,

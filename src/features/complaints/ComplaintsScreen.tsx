@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -36,6 +37,7 @@ export default function ComplaintsScreen() {
       refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}
     >
       <Text style={k.title}>{t('complaints.title')}</Text>
+      <FilterBox active={filter !== 'open'}>
       <Chips
         options={[
           { value: 'open', label: t('complaints.filterOpen') },
@@ -44,6 +46,7 @@ export default function ComplaintsScreen() {
         value={filter}
         onChange={(v) => setFilter(v as 'open' | 'all')}
       />
+      </FilterBox>
       <TextInput
         value={text}
         onChangeText={setText}

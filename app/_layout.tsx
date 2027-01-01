@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { makeQueryClient } from '@/api/queryClient';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { initI18n } from '@/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomNav } from '@/ui/BottomNav';
+import { BottomNav, isTabPath } from '@/ui/BottomNav';
+import { AppHeader, BackBar } from '@/ui/AppHeader';
 import { ImpersonationBanner } from '@/ui/ImpersonationBanner';
 import { useImpersonation } from '@/auth/impersonation';
 import { colors } from '@/ui/theme';
@@ -27,14 +28,16 @@ function Gate() {
   const insets = useSafeAreaInsets();
   useOfflineSync(); // bills saved without network are sent when it is back (web parity 14)
   useTelemetry(); // usage reporting for the observability screens (web parity 13); off for platform operators and when switched off
-  // The phone draws under the status bar (edge to edge). Home and login paint their own header there; every other screen starts below it.
-  const atHome = (segments as string[]).length === 0;
+  // The phone draws under the status bar (edge to edge). Login and the module pages paint their own top; every other screen gets a bar.
+  const pathname = usePathname();
   const pass = useImpersonation(); // while another user's account is open, the banner takes the top gap
-  const topGap = pass || atHome || segments[0] === 'login' ? 0 : insets.top;
   const onLogin = segments[0] === 'login';
   // Until the saved session is checked (and the redirect has happened) show a plain background, never a flash of the wrong screen.
   const covering =
     status === 'loading' || (status === 'signedOut' && !onLogin) || (status === 'signedIn' && onLogin);
+  const framed = status === 'signedIn' && !onLogin && !covering;
+  const ownTop = onLogin || segments[0] === 'module';
+  const top = pass ? 0 : insets.top;
   useEffect(() => {
     if (status === 'loading') return;
     if (status === 'signedOut' && !onLogin) router.replace('/login');
@@ -43,14 +46,15 @@ function Gate() {
   return (
     <View style={{ flex: 1 }}>
       <ImpersonationBanner />
-      <View style={{ flex: 1, paddingTop: topGap }}>
+      {framed && !ownTop ? isTabPath(pathname) ? <AppHeader top={top} /> : <BackBar top={top} /> : null}
+      <View style={{ flex: 1 }}>
         {/* each screen has its own error boundary: one that breaks while drawing shows "could not be shown", the app keeps working */}
         <Stack screenOptions={{ headerShown: false }} unstable_screenErrorBoundary={ScreenErrorFallback} />
       </View>
       {covering ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} />
       ) : null}
-      {status === 'signedIn' && !onLogin && !covering ? <BottomNav /> : null}
+      {framed ? <BottomNav /> : null}
     </View>
   );
 }

@@ -136,42 +136,25 @@ describe('master switch for all modules', () => {
 });
 
 describe('bottom navigation', () => {
-  it('Home goes to the start screen', async () => {
+  it('has four tabs and each opens its screen', async () => {
     await render(nav());
-    await fireEvent.press(screen.getByTestId('nav-home'));
-    expect(mockReplace).toHaveBeenCalledWith('/');
+    for (const [id, path] of [['home', '/'], ['dashboard', '/overview'], ['items', '/items'], ['menu', '/menu']]) {
+      await fireEvent.press(screen.getByTestId(`nav-${id}`));
+      expect(mockReplace).toHaveBeenLastCalledWith(path);
+    }
   });
 
-  it('Back goes back, or to Home when there is nothing to go back to', async () => {
+  it('marks the tab of the current screen', async () => {
+    mockPath = '/items';
     await render(nav());
-    await fireEvent.press(screen.getByTestId('nav-back'));
-    expect(mockBack).toHaveBeenCalled();
-    mockCanGoBack = false;
-    await fireEvent.press(screen.getByTestId('nav-back'));
-    expect(mockReplace).toHaveBeenCalledWith('/');
-  });
-
-  it('Home is marked active only on the home screen', async () => {
-    const r = await render(nav());
-    expect(screen.getByTestId('nav-home').props.accessibilityState.selected).toBe(true);
-    await r.unmount();
-    mockPath = '/stock';
-    await render(nav());
+    expect(screen.getByTestId('nav-items').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('nav-home').props.accessibilityState.selected).toBe(false);
-  });
-
-  it('Menu lists every module and opens the one tapped', async () => {
-    await render(nav());
-    await fireEvent.press(screen.getByTestId('nav-menu'));
-    for (const m of visibleModules([])) expect(screen.getByTestId(`menu-${m.id}`)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('menu-customers'));
-    expect(mockPush).toHaveBeenCalledWith('/module/customers');
   });
 
   it('shows Hindi labels', async () => {
     await setLanguage('hi');
     await render(nav());
-    expect(screen.getByText('पीछे')).toBeTruthy();
+    expect(screen.getByText('होम')).toBeTruthy();
     expect(screen.getByText('मेन्यू')).toBeTruthy();
   });
 });
