@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/errors';
 import { dec, formatINR } from '@/money';
 import { Button } from '@/ui/Button';
+import { colors } from '@/ui/theme';
 import { Card, Field, Line, Notice, kit, useActionKey, useFailureText } from '../hr/kit';
 import { shortDate } from '../hr/logic';
 import { clearSession, fetchHome, loadSession, portalCall, saveSession, type PortalHome } from './api';
@@ -126,7 +127,8 @@ export default function PortalScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={[kit.page, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}
+      style={{ backgroundColor: colors.bg }}
+      contentContainerStyle={[kit.page, { flexGrow: 1, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={kit.title} accessibilityRole="header">
