@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EvaluatePromises } from '../webgap/Actions';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -263,6 +264,7 @@ export default function FollowUpScreen() {
 
       {shown === 'promises' ? (
         <>
+          <EvaluatePromises />
           {!adding ? (
             <Button
               label={t('followup.newPromise')}

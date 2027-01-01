@@ -109,6 +109,7 @@ export const MODULES: AppModule[] = [
     features: [
       { key: 'reports', href: '/reports', icon: '📊' },
       { key: 'reportsMore', href: '/reports-more', icon: '📑' },
+      { key: 'reportsBooks', href: '/reports-books', icon: '📚' },
       { key: 'dashboards', href: '/dashboards', icon: '📉' },
       { key: 'gstr1', href: '/gstr1', icon: '🧾' },
       { key: 'gstCalc', href: '/gst-calculator', icon: '🧮' },
@@ -161,6 +162,7 @@ export const MODULES: AppModule[] = [
       { key: 'advanceDesk', href: '/advance-desk', icon: '🏧' },
       { key: 'fieldReview', href: '/field-review', icon: '🚜' },
       { key: 'incentives', href: '/incentives', icon: '🎯' },
+      { key: 'hrSettings', href: '/hr-settings', icon: '⚙️' },
     ],
   },
   {
@@ -178,6 +180,7 @@ export const MODULES: AppModule[] = [
       { key: 'userCredentials', href: '/user-credentials', icon: '🔐' },
       { key: 'observability', href: '/observability', icon: '📡' },
       { key: 'syncDesk', href: '/sync-desk', icon: '🔄' },
+      { key: 'backups', href: '/backups', icon: '💾' },
     ],
   },
   {

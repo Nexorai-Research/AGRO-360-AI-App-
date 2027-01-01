@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AllocateAdvance } from '../webgap/Actions';
 import { ScrollView, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthProvider';
@@ -160,6 +161,9 @@ export default function PurchaseMoneyScreen() {
                       <Line label={t('purchaseMoney.cashPaid')} value={formatINR(p.cashPaid)} />
                       {!dec(p.advance).isZero() ? (
                         <Line label={t('purchaseMoney.advance')} value={formatINR(p.advance)} />
+                      ) : null}
+                      {dec(p.advance).gt(0) ? (
+                        <AllocateAdvance paymentId={p.id} amount={formatINR(p.advance)} />
                       ) : null}
                     </Card>
                   ))}

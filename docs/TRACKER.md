@@ -1855,3 +1855,18 @@ Typecheck, lint (no errors) and the full test suite (145 suites, 1805 tests) wer
 - View, Edit and Delete sit inside their row's card (customers, purchase orders). "Add new sale" sits under the list. Invoices show Share and Print, the rest behind "More".
 - Smaller outline buttons, expired batches in red, sign-in in the app's blue.
 - Checked: typecheck, lint, 1809 automated tests. Emulator: Menu groups 11 of 11; main checks 12 of 13 (the script looked for two customer names not on the first screen; the list was showing). Sign-in seen in the release APK, not signed in.
+
+## Web gaps, phase 62 (1 January 2027, branch web-gaps)
+
+Compared with the web repository at commit a8e7c4a by server route and form name. Mocked API only: NOT run against the real backend, NOT run on a phone or emulator. Hindi and Marathi texts in `i18n-parts/wp62.json` need a native speaker review.
+
+| Item | State | Test |
+|---|---|---|
+| Books and stock reports: consolidation, tax match, cash forecast, six stock reports, profit by bill, audit trail | DONE (no CSV download; stock and bill lists show the first 100) | `__tests__/wp62.test.tsx` (consolidation, stock) |
+| HR settings, Backups (list and back up now) | DONE (backup verify and restore drill are not in the app) | `__tests__/wp62.test.tsx` |
+| Set off a supplier advance, check promises, product stock history | DONE | `__tests__/wp62.test.tsx` |
+| Deactivate, Archive, Activate in the product list; Block sale and Ban on the product page | DONE (list actions tested; product page buttons have no new test) | `__tests__/wp62.test.tsx` |
+| Edit name and notes of a draft price list | DONE | `__tests__/wp62.test.tsx` |
+| Forms & fields on price list and customer document edit | BUILT, no test of its own | - |
+| Farmer portal (OTP sign-in, own bills, dues, loyalty, crops, pay link) | NOT BUILT: owner decides whether it belongs in this app | - |
+| Screen-by-screen comparison of fields, buttons and validations | NOT DONE | - |

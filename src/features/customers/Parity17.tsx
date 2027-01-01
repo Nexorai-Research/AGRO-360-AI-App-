@@ -7,6 +7,7 @@ import { Button } from '@/ui/Button';
 import { Chips, Field, useActionKey } from '../purchase/ui';
 import { useSal } from '../collections/sal-hook';
 import { Msg, s } from './plans-ui';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 // Web parity phase 17 (web commit 94a0617, pages/customers.js and customers-lib.js): correct or strike out what was recorded about a
 // customer. A call or visit log and advice given to a farmer are never erased: they are corrected or marked as made in error, with
@@ -475,6 +476,9 @@ export function KycDocEdit({
   const { sal, key, reload } = useP17();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ docType: d.docType, number: '', expiresOn: d.expiresOn ?? '' });
+  const fc = useFieldRules(open ? 'customer_documents.edit' : null);
+  // an empty number keeps the stored one, so only the expiry date can be asked for
+  const missing = fc.missing({ expiresOn: f.expiresOn }, { expiresOn: t('wp17.k.expires') });
   if (!sal.can(P17.kyc)) return null;
   const badDate = f.expiresOn.trim() !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(f.expiresOn.trim());
   if (!open)
@@ -488,24 +492,29 @@ export function KycDocEdit({
         value={f.docType}
         onChange={(docType) => setF({ ...f, docType })}
       />
-      <Field label={t('wp17.k.number')} value={f.number} onChange={(number) => setF({ ...f, number })} />
-      <Field
-        label={t('wp17.k.expires')}
-        value={f.expiresOn}
-        onChange={(expiresOn) => setF({ ...f, expiresOn })}
-        placeholder="YYYY-MM-DD"
-        error={badDate ? t('wp17.v.date') : null}
-      />
+      {fc.wrap('number', t('wp17.k.number'), (label) => (
+        <Field label={label} value={f.number} onChange={(number) => setF({ ...f, number })} />
+      ))}
+      {fc.wrap('expiresOn', t('wp17.k.expires'), (label) => (
+        <Field
+          label={label}
+          value={f.expiresOn}
+          onChange={(expiresOn) => setF({ ...f, expiresOn })}
+          placeholder="YYYY-MM-DD"
+          error={badDate ? t('wp17.v.date') : null}
+        />
+      ))}
+      <Missing names={missing} />
       <View style={s.row}>
         <Button
           label={t('wp17.save')}
-          disabled={sal.busy || badDate}
+          disabled={sal.busy || badDate || missing.length > 0}
           onPress={() => {
-            const body = {
+            const body = fc.strip({
               docType: f.docType,
               ...(f.number.trim() ? { number: f.number.trim() } : {}),
               expiresOn: f.expiresOn.trim() || null,
-            };
+            });
             void sal.act(
               t('wp17.k.updated'),
               () => updateKycDoc(sal.client!, customerId, d.id, body, key.keyFor(JSON.stringify(body))),
