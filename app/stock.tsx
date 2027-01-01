@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useLocalSearchParams } from 'expo-router';
 import { ApiError, errorMessage } from '../src/api/errors';
 import { useAuth } from '../src/auth/AuthProvider';
 import { fetchProductByBarcode } from '../src/features/stock/api';
@@ -34,7 +35,9 @@ export default function StockScreen() {
   const { client } = useAuth();
   const [tab, setTab] = useState<Tab>('stock');
   const [view, setView] = useState<BatchView>('withStock');
-  const [text, setText] = useState('');
+  // a tap on a biggest stock line on Home comes here already searched for that product
+  const params = useLocalSearchParams<{ q?: string }>();
+  const [text, setText] = useState(typeof params?.q === 'string' ? params.q : '');
   const q = useDebounced(text.trim());
   const [branch, setBranch] = useState<string | undefined>();
   const [warehouse, setWarehouse] = useState<string | undefined>();

@@ -109,6 +109,7 @@ export const MODULES: AppModule[] = [
     features: [
       { key: 'reports', href: '/reports', icon: '📊' },
       { key: 'reportsMore', href: '/reports-more', icon: '📑' },
+      { key: 'dashboards', href: '/dashboards', icon: '📉' },
       { key: 'gstr1', href: '/gstr1', icon: '🧾' },
       { key: 'gstCalc', href: '/gst-calculator', icon: '🧮' },
       { key: 'dailyTx', href: '/daily-transactions', icon: '🗒️' },

@@ -20,9 +20,11 @@ import { newId } from '@/device';
 import { dec, formatINR } from '@/money';
 import { Button } from '@/ui/Button';
 import { colors, radius, lineStrong, surface } from '@/ui/theme';
+import { Chips } from '@/ui/kit';
 import { StateView } from '../stock/StateView';
 import { printInvoice, shareInvoicePdf } from './print';
 import { InvoiceDocs } from './InvoiceDocs';
+import InvoiceBoard from './InvoiceBoard';
 import { MIN_REASON } from './counter-api';
 import { todayIST } from '../collections/receipt';
 import { fetchPayModes } from './api';
@@ -65,6 +67,9 @@ export default function InvoicesScreen() {
     paidBy: ['CASH', 'DIGITAL', 'CREDIT'].includes(String(params.paidBy)) ? String(params.paidBy) : '',
     q: typeof params.q === 'string' ? params.q : '',
   }));
+  // the board view (web parity 55); a bill picked on it is shown in the list, where the actions are, even when it is older than the list
+  const [view, setView] = useState<'list' | 'board'>('list');
+  const [picked, setPicked] = useState<InvoiceRow | null>(null);
   const [docsId, setDocsId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [mode, setMode] = useState<'return' | 'cancel' | 'edit' | null>(null);
@@ -165,7 +170,9 @@ export default function InvoicesScreen() {
     }
   }
 
-  const shown = filterRows(list.data ?? [], filter, {
+  const known = list.data ?? [];
+  const rows = picked && !known.some((i) => i.id === picked.id) ? [picked, ...known] : known;
+  const shown = filterRows(rows, filter, {
     text: (i) => `${i.number} ${i.customerName ?? ''} ${i.total} ${i.status}`,
     status: (i) => i.status,
     date: (i) => i.invoiceDate,
@@ -188,9 +195,36 @@ export default function InvoicesScreen() {
     );
   }
 
+  const views = (
+    <Chips
+      label={t('wp55.board.view')}
+      options={[
+        { id: 'list' as const, label: t('wp55.board.viewList') },
+        { id: 'board' as const, label: t('wp55.board.viewBoard') },
+      ]}
+      value={view}
+      onChange={setView}
+    />
+  );
+  if (view === 'board')
+    return (
+      <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+        <Text style={s.title}>{t('invoices.title')}</Text>
+        {views}
+        <InvoiceBoard
+          onOpen={(bill) => {
+            setPicked(bill);
+            setFilter({ ...emptyFilter(), q: bill.number });
+            setView('list');
+          }}
+        />
+      </ScrollView>
+    );
+
   return (
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
       <Text style={s.title}>{t('invoices.title')}</Text>
+      {views}
       <PaymentReminders />
       {msg ? (
         <Text style={s.ok} accessibilityRole="alert">
@@ -211,7 +245,7 @@ export default function InvoicesScreen() {
         paidBy
       />
       {(list.data ?? []).length === 0 ? <Text style={s.sub}>{t('invoices.empty')}</Text> : null}
-      {(list.data ?? []).length > 0 && shown.length === 0 ? (
+      {rows.length > 0 && shown.length === 0 ? (
         <Text style={s.sub}>{t('wp31.noMatch')}</Text>
       ) : null}
       {shown.map((i) => (
