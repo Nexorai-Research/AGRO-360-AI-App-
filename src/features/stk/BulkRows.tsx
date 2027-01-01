@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { ApiError } from '@/api/errors';
 import { formatINR } from '@/money';
-import { useFailureText } from '../hr/kit';
 import { Btn, Card, Check, Field, Notice, kit, useStk } from './kit';
 import {
   COLUMNS,
@@ -16,19 +14,11 @@ import {
   type Column,
   type Row,
 } from './bulk-logic';
+import { useBulkError } from './bulk-error';
+import { NewProducts, type ShopProduct } from './NewProducts';
+import { applyMade, hasMissing, missingItems, namesakes, type Made, type MissingItem } from './new-items-logic';
 
 const PAGE = 10;
-
-/** The words for a refused request: the scan codes in plain language, then the server's own sentence. */
-export function useBulkError() {
-  const { t } = useStk();
-  const failText = useFailureText();
-  return (e: unknown) => {
-    const known = e instanceof ApiError ? t(`wp49.err.${e.code}`, { defaultValue: '' }) : '';
-    const said = e instanceof ApiError && e.status > 0 && e.message !== e.code ? ` (${e.message})` : '';
-    return `${known || failText(e)}${said}`;
-  };
-}
 
 /** One request at a time, with its own words for what went wrong. Everything read by these screens is read again afterwards. */
 export function useRun() {
@@ -74,8 +64,16 @@ export function BulkRows({
   check,
   save,
   onSaved,
+  made = {},
+  onMade,
+  suppliers = {},
 }: {
   initial: Row[];
+  /** Products found or added for the bill's items, kept by the caller for when these rows are drawn afresh. */
+  made?: Record<string, Made>;
+  onMade?: (m: Record<string, Made>) => void;
+  /** A seller's GSTIN (capitals) -> the name of the supplier just added for it. */
+  suppliers?: Record<string, string>;
   locked?: readonly Column[];
   /** Saving and checking wait for something else (a scan not yet confirmed). */
   blocked?: boolean;
@@ -83,9 +81,14 @@ export function BulkRows({
   save: (csv: string) => Promise<CheckResult>;
   onSaved: (r: CheckResult) => void;
 }) {
-  const { t } = useStk();
+  const { t, can, client } = useStk();
   const act = useRun();
-  const [rows, setRows] = useState<Row[]>(initial);
+  const [typed, setRows] = useState<Row[]>(() => applyMade(initial, made));
+  const rows = typed.map((r) => {
+    const name = suppliers[r.supplier.trim().toUpperCase()];
+    return name ? { ...r, supplier: name } : r;
+  });
+  const [adding, setAdding] = useState<{ items: MissingItem[]; products: ShopProduct[] } | null>(null);
   const [page, setPage] = useState(0);
   const [all, setAll] = useState(false);
   const [checked, setChecked] = useState<{ csv: string; result: CheckResult } | null>(null);
@@ -162,6 +165,35 @@ export function BulkRows({
           setPage(Math.floor(rows.length / PAGE));
         }}
       />
+      {adding ? (
+        <NewProducts
+          items={adding.items}
+          products={adding.products}
+          onDone={(x) => {
+            onMade?.(x);
+            setRows(applyMade(rows, x));
+            setAdding(null);
+          }}
+        />
+      ) : hasMissing(rows) && can('product.view') ? (
+        <Btn
+          kind="ghost"
+          label={t('wp59.addMissing')}
+          disabled={act.busy}
+          onPress={() =>
+            void act.run(async () => {
+              const r = await client!.get<{ items: ShopProduct[] }>('/products', { query: { limit: 500 } });
+              const same = namesakes(rows, r.items);
+              onMade?.(same);
+              const next = applyMade(rows, same);
+              setRows(next);
+              if (!hasMissing(next)) return;
+              if (!can('product.create')) return t('wp59.noCreate');
+              setAdding({ items: missingItems(next), products: r.items });
+            })
+          }
+        />
+      ) : null}
       {result ? (
         <Card>
           <Text style={kit.name}>{t('wp49.checked', { valid: result.valid, invalid: result.invalid })}</Text>
@@ -180,7 +212,7 @@ export function BulkRows({
       <Said r={act} />
       <Btn
         label={t('wp49.check')}
-        disabled={act.busy || blocked || !sized}
+        disabled={act.busy || blocked || !sized || !!adding}
         onPress={() =>
           void act.run(async () => {
             setChecked({ csv, result: await check(csv) });
@@ -189,7 +221,7 @@ export function BulkRows({
       />
       <Btn
         label={t('wp49.saveAll')}
-        disabled={act.busy || blocked || !result || !isClean(result)}
+        disabled={act.busy || blocked || !!adding || !result || !isClean(result)}
         onPress={() =>
           void act.run(async () => {
             const r = await save(csv);
