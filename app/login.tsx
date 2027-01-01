@@ -70,7 +70,12 @@ export default function Login() {
           <View style={s.hillBack} />
           <View style={s.hillFront} />
           <View style={s.nav}>
-            <Image source={require('../assets/icon.png')} style={s.mark} accessibilityIgnoresInvertColors />
+            <Image
+              source={require('../assets/brand/agro360-mark.png')}
+              style={s.mark}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
             <Text style={s.brand}>{t('app.name')}</Text>
           </View>
           <View style={s.copy}>
@@ -186,7 +191,7 @@ const s = StyleSheet.create({
     opacity: 0.6,
   },
   nav: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  mark: { width: 34, height: 34, borderRadius: 8 },
+  mark: { width: 30, height: 52 },
   brand: { fontSize: 19, fontWeight: '700', color: INK, letterSpacing: -0.3 },
   copy: { marginTop: 36, gap: 14 },
   tag: {
