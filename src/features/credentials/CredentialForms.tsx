@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { ApiClient } from '@/api/client';
 import { Button } from '@/ui/Button';
+import { CopyButton } from '@/ui/CopyButton';
 import { Check, Field } from '@/ui/kit';
 import { PERM, adminKey, fetchRoles } from '../admin/api';
 import { fetchBranchList } from '../admin/usr-api';
@@ -12,9 +13,10 @@ import { normalizeMobile, toggleId, validEmail, validFullName, validMobile } fro
 import { Result, useRunner } from '../admin/usr-run';
 import { changeUsername, createWithPassword, resetPassword, type CredentialUser } from './api';
 import { usernameOk } from './logic';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { PasswordFields, passwordReady } from './PasswordFields';
 
-/** The username and password to hand over, shown once. It is gone when the card is closed (hold the text to copy it). */
+/** The username and password to hand over, shown once, each with a Copy button (web: credentialsReady). It is gone when the card is closed. */
 export function Ready({ loginId, password, onDone }: { loginId: string; password: string; onDone: () => void }) {
   const { t } = useTranslation();
   return (
@@ -24,10 +26,12 @@ export function Ready({ loginId, password, onDone }: { loginId: string; password
       <Text style={k.name} selectable>
         {loginId}
       </Text>
+      <CopyButton label={t('wp56.copy.username')} value={loginId} />
       <Text style={k.sub}>{t('wp47.password')}</Text>
       <Text style={k.name} selectable>
         {password}
       </Text>
+      <CopyButton label={t('wp56.copy.password')} value={password} />
       <Text style={k.sub}>{t('wp47.readyHint')}</Text>
       <Button label={t('wp47.done')} onPress={onDone} />
     </Card>
@@ -148,13 +152,20 @@ export function NewCredentials({
   const revision = useRef(0);
 
   const who = { username: username.trim(), fullName: fullName.trim(), mobile: normalizeMobile(mobile) };
+  const fc = useFieldRules('users.create');
+  const pickBranches = fc.shown('branchIds') && !fc.off('branchIds');
+  const missing = fc.missing(
+    { email, allBranches, ...(allBranches ? {} : { branchIds }) },
+    { email: t('wp47.email'), allBranches: t('wp47.allBranches'), branchIds: t('wp47.allBranches') },
+  );
   const ok =
+    missing.length === 0 &&
     validFullName(fullName) &&
     usernameOk(username.trim()) &&
     validMobile(mobile) &&
     validEmail(email) &&
     roleIds.length > 0 &&
-    (allBranches || branchIds.length > 0) &&
+    (!pickBranches || allBranches || branchIds.length > 0) &&
     passwordReady(pw.password, pw.confirm, who);
 
   const save = async () => {
@@ -167,10 +178,11 @@ export function NewCredentials({
       allBranches,
       branchIds: allBranches ? [] : branchIds,
     };
+    const sent = fc.strip(body);
     const key = r.idem.keyFor(`new|${JSON.stringify(body)}|${revision.current}`);
     let loginId = '';
     const done = await r.run(async () => {
-      loginId = (await createWithPassword(client, { ...body, password: pw.password }, key)).loginId;
+      loginId = (await createWithPassword(client, { ...sent, password: pw.password }, key)).loginId;
     }, t('wp47.userCreated'));
     if (done) onSaved({ loginId, password: pw.password });
   };
@@ -183,7 +195,9 @@ export function NewCredentials({
       <Field label={t('wp47.fullName')} value={fullName} onChange={setFullName} />
       <Field label={t('wp47.username')} value={username} onChange={setUsername} />
       <Field label={t('wp47.mobile')} value={mobile} onChange={setMobile} keyboard="phone-pad" />
-      <Field label={t('wp47.email')} value={email} onChange={setEmail} keyboard="email-address" />
+      {fc.wrap('email', t('wp47.email'), (label) => (
+        <Field label={label} value={email} onChange={setEmail} keyboard="email-address" />
+      ))}
       <Text style={k.sub}>{t('wp47.roles')}</Text>
       {(roles.data?.items ?? []).map((role) => (
         <Check
@@ -193,19 +207,26 @@ export function NewCredentials({
           onChange={() => setRoleIds((v) => toggleId(v, role.id))}
         />
       ))}
-      <Check label={t('wp47.allBranches')} value={allBranches} onChange={setAllBranches} />
+      {fc.wrap('allBranches', t('wp47.allBranches'), (label) => (
+        <Check label={label} value={allBranches} onChange={setAllBranches} />
+      ))}
       {!allBranches
-        ? (branches.data?.items ?? [])
-            .filter((b) => b.status === 'ACTIVE')
-            .map((b) => (
-              <Check
-                key={b.id}
-                label={b.name}
-                value={branchIds.includes(b.id)}
-                onChange={() => setBranchIds((v) => toggleId(v, b.id))}
-              />
-            ))
+        ? fc.wrap('branchIds', '', () => (
+            <>
+              {(branches.data?.items ?? [])
+                .filter((b) => b.status === 'ACTIVE')
+                .map((b) => (
+                  <Check
+                    key={b.id}
+                    label={b.name}
+                    value={branchIds.includes(b.id)}
+                    onChange={() => setBranchIds((v) => toggleId(v, b.id))}
+                  />
+                ))}
+            </>
+          ))
         : null}
+      <Missing names={missing} />
       <PasswordFields
         password={pw.password}
         confirm={pw.confirm}

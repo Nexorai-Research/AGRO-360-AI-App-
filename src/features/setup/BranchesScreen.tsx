@@ -18,6 +18,7 @@ import {
   type Branch,
 } from './api';
 import { branchBody, branchErrors, validReason, type BranchForm } from './logic';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 const empty = (): BranchForm => ({
   code: '',
@@ -47,6 +48,26 @@ export default function BranchesScreen() {
   const [off, setOff] = useState<Branch | null>(null);
   const [reason, setReason] = useState('');
   const [tried, setTried] = useState(false);
+  // the web configures only the Edit form of a branch
+  const fc = useFieldRules(editing ? 'branches.edit' : null);
+  const missing = form
+    ? fc.missing(
+        {
+          address: form.address,
+          stateCode: form.stateCode,
+          gstin: form.gstin,
+          phone: form.phone,
+          openingDate: form.openingDate,
+        },
+        {
+          address: t('setup.branch.address'),
+          stateCode: t('setup.branch.state'),
+          gstin: t('setup.branch.gstin'),
+          phone: t('setup.branch.phone'),
+          openingDate: t('setup.branch.opening'),
+        },
+      )
+    : [];
   const ok = s.ready && s.can(SP.view);
   const list = useQuery({
     queryKey: skey(s.userId, 'branches'),
@@ -70,8 +91,8 @@ export default function BranchesScreen() {
   function save() {
     if (!form) return;
     setTried(true);
-    if (branchErrors(form, editing === null).length > 0) return;
-    const body = branchBody(form, editing ? toForm(editing) : null);
+    if (branchErrors(form, editing === null).length > 0 || missing.length > 0) return;
+    const body = fc.strip(branchBody(form, editing ? toForm(editing) : null));
     if (editing && Object.keys(body).length === 0) return close();
     const fp = `${editing?.id ?? 'new'}|${editing?.version ?? 0}|${JSON.stringify(body)}`;
     void s.act(
@@ -125,41 +146,52 @@ export default function BranchesScreen() {
             onChange={(v) => set('name', v)}
             error={bad('name')}
           />
-          <Field
-            label={t('setup.branch.address')}
-            value={form.address}
-            onChange={(v) => set('address', v)}
-            multiline
-            error={bad('address')}
-          />
-          <Field
-            label={t('setup.branch.state')}
-            value={form.stateCode}
-            onChange={(v) => set('stateCode', v)}
-            keyboard="numeric"
-            error={bad('state')}
-          />
-          <Field
-            label={t('setup.branch.gstin')}
-            value={form.gstin}
-            onChange={(v) => set('gstin', v.toUpperCase())}
-            autoCapitalize="characters"
-            error={bad('gstin') ?? bad('gstinState')}
-          />
-          <Field
-            label={t('setup.branch.phone')}
-            value={form.phone}
-            onChange={(v) => set('phone', v)}
-            keyboard="phone-pad"
-            error={bad('phone')}
-          />
-          <Field
-            label={t('setup.branch.opening')}
-            value={form.openingDate}
-            onChange={(v) => set('openingDate', v)}
-            placeholder="YYYY-MM-DD"
-            error={bad('date')}
-          />
+          {fc.wrap('address', t('setup.branch.address'), (label) => (
+            <Field
+              label={label}
+              value={form.address}
+              onChange={(v) => set('address', v)}
+              multiline
+              error={bad('address')}
+            />
+          ))}
+          {fc.wrap('stateCode', t('setup.branch.state'), (label) => (
+            <Field
+              label={label}
+              value={form.stateCode}
+              onChange={(v) => set('stateCode', v)}
+              keyboard="numeric"
+              error={bad('state')}
+            />
+          ))}
+          {fc.wrap('gstin', t('setup.branch.gstin'), (label) => (
+            <Field
+              label={label}
+              value={form.gstin}
+              onChange={(v) => set('gstin', v.toUpperCase())}
+              autoCapitalize="characters"
+              error={bad('gstin') ?? bad('gstinState')}
+            />
+          ))}
+          {fc.wrap('phone', t('setup.branch.phone'), (label) => (
+            <Field
+              label={label}
+              value={form.phone}
+              onChange={(v) => set('phone', v)}
+              keyboard="phone-pad"
+              error={bad('phone')}
+            />
+          ))}
+          {fc.wrap('openingDate', t('setup.branch.opening'), (label) => (
+            <Field
+              label={label}
+              value={form.openingDate}
+              onChange={(v) => set('openingDate', v)}
+              placeholder="YYYY-MM-DD"
+              error={bad('date')}
+            />
+          ))}
+          <Missing names={missing} />
           <View style={k.row}>
             <Button label={t('setup.save')} disabled={s.busy} onPress={save} />
             <Button kind="ghost" label={t('setup.cancel')} onPress={close} />

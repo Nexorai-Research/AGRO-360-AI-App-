@@ -1,0 +1,464 @@
+{
+  "en": {
+    "nav": {
+      "shopSetup": "Shop setup"
+    },
+    "featureDesc": {
+      "shopSetup": "Guided setup and bill settings"
+    },
+    "wp56": {
+      "copy": {
+        "loginId": "Copy login ID",
+        "username": "Copy username",
+        "password": "Copy password",
+        "both": "Copy both",
+        "done": "Copied. It stays on the phone until something else is copied.",
+        "failed": "Could not copy: note it down by hand."
+      },
+      "field": {
+        "kind": "Type",
+        "memo": "Note"
+      },
+      "hsn": {
+        "fromName": "Suggested {{hsn}} - {{label}} (matched from the product name). Please check it.",
+        "fromCategory": "Suggested {{hsn}} - {{label}} (from the category). Please check it.",
+        "confirm": "HSN not in library - confirm",
+        "taxNote": "{{note}} Please confirm with your tax advisor."
+      },
+      "setup": {
+        "title": "Shop setup",
+        "denied": "You do not have permission to set up the shop.",
+        "tabGuide": "Setup guide",
+        "tabSettings": "Shop settings",
+        "steps": "Setup steps",
+        "stepOf": "Step {{n}} of {{total}}",
+        "minutes": "About {{n}} min",
+        "allDone": "All done here.",
+        "noTask": "Your role has no task in this step.",
+        "open": "Open: {{what}}",
+        "doNow": "Do it now",
+        "cashOnly": "I only deal in cash",
+        "back": "Back",
+        "next": "Next: {{title}}",
+        "home": "Go to home",
+        "later": "I'll finish setup later",
+        "status": {
+          "done": "Done",
+          "now": "Do this now",
+          "optional": "Optional",
+          "skipped": "Skipped",
+          "todo": "To do"
+        },
+        "step": {
+          "shop": {
+            "title": "Your shop",
+            "about": "Your name and address on every bill."
+          },
+          "stock": {
+            "title": "Your stock",
+            "about": "What you sell, and how much is on the shelf."
+          },
+          "selling": {
+            "title": "Start selling",
+            "about": "Make your first bill."
+          },
+          "safe": {
+            "title": "Safe and on your phone",
+            "about": "Your own password and your account."
+          }
+        },
+        "task": {
+          "details": {
+            "title": "Your shop details",
+            "about": "Name, address, mobile and home state.",
+            "button": "Fill shop details"
+          },
+          "bank": {
+            "title": "Add your bank accounts",
+            "about": "Money taken by UPI or bank transfer lands in the right account.",
+            "button": "Add bank accounts"
+          },
+          "products": {
+            "title": "Add your products",
+            "about": "Add them one by one or import a sheet.",
+            "button": "Add products"
+          },
+          "shelf": {
+            "title": "Count what's on your shelves",
+            "about": "Enter the opening stock.",
+            "button": "Enter stock"
+          },
+          "bill": {
+            "title": "Make your first bill",
+            "about": "Pick the items, take the money, print the bill.",
+            "button": "Open billing"
+          },
+          "account": {
+            "title": "Check your account",
+            "about": "Keep your own password.",
+            "button": "Open My account"
+          }
+        },
+        "field": {
+          "legalName": "Shop name *",
+          "tradeName": "Trade name (printed on the bill)",
+          "address": "Address *",
+          "contactPhone": "Mobile *",
+          "contactEmail": "Email",
+          "gstin": "GSTIN",
+          "stateCode": "Home state *"
+        },
+        "v": {
+          "required": "This is required",
+          "state": "Choose the home state",
+          "digits": "Digits only",
+          "short": "At least 10 digits",
+          "phone": "10 digits for a mobile; 11 digits starting with 0 for a landline",
+          "email": "Not a valid email address",
+          "gstin": "Not a valid GSTIN. Example: 27ABCDE1234F1Z5",
+          "gstinState": "The first two digits of the GSTIN must match the home state"
+        },
+        "identity": "Shop identity and tax",
+        "notFinished": "Your shop setup is not finished. Still empty: {{fields}}",
+        "taxHint": "A sale inside the home state is CGST + SGST; to another state it is IGST.",
+        "saveShop": "Save shop details",
+        "shopSaved": "Shop details saved. A changed GSTIN applies to new documents only.",
+        "billTitle": "Bill settings (tax invoice)",
+        "paper": "Bill paper",
+        "showBatch": "Print the batch on the bill",
+        "showExpiry": "Print the expiry on the bill",
+        "footer": "Footer note",
+        "billHint": "Stock is taken from the lot that expires first. The number of copies is chosen when a bill is printed.",
+        "saveBill": "Save bill settings",
+        "billSaved": "Bill settings saved",
+        "preview": "Preview bill",
+        "previewReady": "Preview made",
+        "noPreview": "You do not have permission to change or preview the bill.",
+        "licences": "Licences",
+        "licencesAbout": "Seed, fertilizer and pesticide licences with their validity, for each branch.",
+        "openLicences": "Open licences",
+        "numbering": "Bill numbering",
+        "needYear": "Add a branch and a financial year first.",
+        "branch": "Branch (financial year {{year}})",
+        "noSeries": "No tax invoice series for this branch yet.",
+        "nextBill": "Next bill number: {{number}}",
+        "issued": "{{n}} number(s) already issued, so this series cannot be changed.",
+        "prefix": "Prefix",
+        "nextNumber": "Next number",
+        "digits": "Digits",
+        "badSeries": "Check the prefix, next number and digits.",
+        "saveNumber": "Save numbering",
+        "numberSaved": "Numbering saved",
+        "loadFailed": "Could not be loaded."
+      }
+    }
+  },
+  "hi": {
+    "nav": {
+      "shopSetup": "दुकान सेटअप"
+    },
+    "featureDesc": {
+      "shopSetup": "चरणबद्ध सेटअप और बिल सेटिंग"
+    },
+    "wp56": {
+      "copy": {
+        "loginId": "लॉगिन आईडी कॉपी करें",
+        "username": "यूज़रनेम कॉपी करें",
+        "password": "पासवर्ड कॉपी करें",
+        "both": "दोनों कॉपी करें",
+        "done": "कॉपी हो गया। कुछ और कॉपी करने तक यह फ़ोन पर रहेगा।",
+        "failed": "कॉपी नहीं हुआ: इसे हाथ से लिख लें।"
+      },
+      "field": {
+        "kind": "प्रकार",
+        "memo": "नोट"
+      },
+      "hsn": {
+        "fromName": "सुझाव {{hsn}} - {{label}} (उत्पाद के नाम से मिलाया)। कृपया जाँच लें।",
+        "fromCategory": "सुझाव {{hsn}} - {{label}} (श्रेणी से)। कृपया जाँच लें।",
+        "confirm": "HSN सूची में नहीं है - पुष्टि करें",
+        "taxNote": "{{note}} कृपया अपने कर सलाहकार से पुष्टि करें।"
+      },
+      "setup": {
+        "title": "दुकान सेटअप",
+        "denied": "आपको दुकान सेटअप करने की अनुमति नहीं है।",
+        "tabGuide": "सेटअप गाइड",
+        "tabSettings": "दुकान सेटिंग",
+        "steps": "सेटअप के चरण",
+        "stepOf": "चरण {{n}}, कुल {{total}}",
+        "minutes": "लगभग {{n}} मिनट",
+        "allDone": "यहाँ सब हो गया।",
+        "noTask": "आपकी भूमिका के लिए इस चरण में कोई काम नहीं है।",
+        "open": "खोलें: {{what}}",
+        "doNow": "अभी करें",
+        "cashOnly": "मैं केवल नकद लेन-देन करता हूँ",
+        "back": "पीछे",
+        "next": "आगे: {{title}}",
+        "home": "होम पर जाएँ",
+        "later": "सेटअप बाद में पूरा करूँगा",
+        "status": {
+          "done": "हो गया",
+          "now": "यह अभी करें",
+          "optional": "वैकल्पिक",
+          "skipped": "छोड़ा गया",
+          "todo": "बाकी"
+        },
+        "step": {
+          "shop": {
+            "title": "आपकी दुकान",
+            "about": "हर बिल पर आपका नाम और पता।"
+          },
+          "stock": {
+            "title": "आपका स्टॉक",
+            "about": "आप क्या बेचते हैं और कितना रखा है।"
+          },
+          "selling": {
+            "title": "बिक्री शुरू करें",
+            "about": "अपना पहला बिल बनाएँ।"
+          },
+          "safe": {
+            "title": "सुरक्षित और आपके फ़ोन पर",
+            "about": "आपका अपना पासवर्ड और खाता।"
+          }
+        },
+        "task": {
+          "details": {
+            "title": "दुकान का विवरण",
+            "about": "नाम, पता, मोबाइल और गृह राज्य।",
+            "button": "दुकान का विवरण भरें"
+          },
+          "bank": {
+            "title": "बैंक खाते जोड़ें",
+            "about": "UPI या बैंक ट्रांसफ़र का पैसा सही खाते में दर्ज होता है।",
+            "button": "बैंक खाते जोड़ें"
+          },
+          "products": {
+            "title": "अपने उत्पाद जोड़ें",
+            "about": "एक-एक करके जोड़ें या शीट आयात करें।",
+            "button": "उत्पाद जोड़ें"
+          },
+          "shelf": {
+            "title": "रखा हुआ माल गिनें",
+            "about": "शुरुआती स्टॉक दर्ज करें।",
+            "button": "स्टॉक दर्ज करें"
+          },
+          "bill": {
+            "title": "पहला बिल बनाएँ",
+            "about": "सामान चुनें, पैसे लें, बिल छापें।",
+            "button": "बिलिंग खोलें"
+          },
+          "account": {
+            "title": "अपना खाता जाँचें",
+            "about": "अपना खुद का पासवर्ड रखें।",
+            "button": "मेरा खाता खोलें"
+          }
+        },
+        "field": {
+          "legalName": "दुकान का नाम *",
+          "tradeName": "व्यापारिक नाम (बिल पर छपेगा)",
+          "address": "पता *",
+          "contactPhone": "मोबाइल *",
+          "contactEmail": "ईमेल",
+          "gstin": "GSTIN",
+          "stateCode": "गृह राज्य *"
+        },
+        "v": {
+          "required": "यह ज़रूरी है",
+          "state": "गृह राज्य चुनें",
+          "digits": "केवल अंक",
+          "short": "कम से कम 10 अंक",
+          "phone": "मोबाइल के 10 अंक; लैंडलाइन के 0 से शुरू 11 अंक",
+          "email": "ईमेल पता सही नहीं है",
+          "gstin": "GSTIN सही नहीं है। उदाहरण: 27ABCDE1234F1Z5",
+          "gstinState": "GSTIN के पहले दो अंक गृह राज्य से मिलने चाहिए"
+        },
+        "identity": "दुकान की पहचान और कर",
+        "notFinished": "दुकान सेटअप अधूरा है। अभी खाली: {{fields}}",
+        "taxHint": "गृह राज्य के अंदर बिक्री पर CGST + SGST; दूसरे राज्य पर IGST।",
+        "saveShop": "दुकान का विवरण सहेजें",
+        "shopSaved": "विवरण सहेजा गया। बदला GSTIN केवल नए दस्तावेज़ों पर लागू होगा।",
+        "billTitle": "बिल सेटिंग (टैक्स इनवॉइस)",
+        "paper": "बिल का कागज़",
+        "showBatch": "बिल पर बैच छापें",
+        "showExpiry": "बिल पर एक्सपायरी छापें",
+        "footer": "नीचे की टिप्पणी",
+        "billHint": "पहले एक्सपायर होने वाले लॉट से स्टॉक लिया जाता है। प्रतियों की संख्या बिल छापते समय चुनें।",
+        "saveBill": "बिल सेटिंग सहेजें",
+        "billSaved": "बिल सेटिंग सहेजी गई",
+        "preview": "बिल का नमूना देखें",
+        "previewReady": "नमूना बन गया",
+        "noPreview": "आपको बिल बदलने या नमूना देखने की अनुमति नहीं है।",
+        "licences": "लाइसेंस",
+        "licencesAbout": "हर शाखा के बीज, खाद और कीटनाशक लाइसेंस और उनकी वैधता।",
+        "openLicences": "लाइसेंस खोलें",
+        "numbering": "बिल क्रमांक",
+        "needYear": "पहले शाखा और वित्त वर्ष जोड़ें।",
+        "branch": "शाखा (वित्त वर्ष {{year}})",
+        "noSeries": "इस शाखा की टैक्स इनवॉइस शृंखला अभी नहीं है।",
+        "nextBill": "अगला बिल नंबर: {{number}}",
+        "issued": "{{n}} नंबर जारी हो चुके हैं, इसलिए यह शृंखला नहीं बदली जा सकती।",
+        "prefix": "आरंभिक अक्षर",
+        "nextNumber": "अगला नंबर",
+        "digits": "अंक",
+        "badSeries": "आरंभिक अक्षर, अगला नंबर और अंक जाँचें।",
+        "saveNumber": "क्रमांक सहेजें",
+        "numberSaved": "क्रमांक सहेजे गए",
+        "loadFailed": "लोड नहीं हो सका।"
+      }
+    }
+  },
+  "mr": {
+    "nav": {
+      "shopSetup": "दुकान सेटअप"
+    },
+    "featureDesc": {
+      "shopSetup": "टप्प्याटप्प्याने सेटअप आणि बिल सेटिंग"
+    },
+    "wp56": {
+      "copy": {
+        "loginId": "लॉगिन आयडी कॉपी करा",
+        "username": "युझरनेम कॉपी करा",
+        "password": "पासवर्ड कॉपी करा",
+        "both": "दोन्ही कॉपी करा",
+        "done": "कॉपी झाले. दुसरे काही कॉपी करेपर्यंत ते फोनवर राहील.",
+        "failed": "कॉपी झाले नाही: ते हाताने लिहून घ्या."
+      },
+      "field": {
+        "kind": "प्रकार",
+        "memo": "टीप"
+      },
+      "hsn": {
+        "fromName": "सुचवलेला {{hsn}} - {{label}} (उत्पादाच्या नावावरून). कृपया तपासा.",
+        "fromCategory": "सुचवलेला {{hsn}} - {{label}} (वर्गावरून). कृपया तपासा.",
+        "confirm": "HSN सूचीत नाही - खात्री करा",
+        "taxNote": "{{note}} कृपया तुमच्या कर सल्लागाराकडून खात्री करा."
+      },
+      "setup": {
+        "title": "दुकान सेटअप",
+        "denied": "तुम्हाला दुकान सेटअप करण्याची परवानगी नाही.",
+        "tabGuide": "सेटअप मार्गदर्शक",
+        "tabSettings": "दुकान सेटिंग",
+        "steps": "सेटअपचे टप्पे",
+        "stepOf": "टप्पा {{n}}, एकूण {{total}}",
+        "minutes": "सुमारे {{n}} मिनिटे",
+        "allDone": "इथे सर्व झाले.",
+        "noTask": "तुमच्या भूमिकेसाठी या टप्प्यात काम नाही.",
+        "open": "उघडा: {{what}}",
+        "doNow": "आता करा",
+        "cashOnly": "मी फक्त रोख व्यवहार करतो",
+        "back": "मागे",
+        "next": "पुढे: {{title}}",
+        "home": "होमवर जा",
+        "later": "सेटअप नंतर पूर्ण करेन",
+        "status": {
+          "done": "झाले",
+          "now": "हे आता करा",
+          "optional": "ऐच्छिक",
+          "skipped": "वगळले",
+          "todo": "बाकी"
+        },
+        "step": {
+          "shop": {
+            "title": "तुमचे दुकान",
+            "about": "प्रत्येक बिलावर तुमचे नाव आणि पत्ता."
+          },
+          "stock": {
+            "title": "तुमचा साठा",
+            "about": "तुम्ही काय विकता आणि किती साठा आहे."
+          },
+          "selling": {
+            "title": "विक्री सुरू करा",
+            "about": "तुमचे पहिले बिल बनवा."
+          },
+          "safe": {
+            "title": "सुरक्षित आणि तुमच्या फोनवर",
+            "about": "तुमचा स्वतःचा पासवर्ड आणि खाते."
+          }
+        },
+        "task": {
+          "details": {
+            "title": "दुकानाचा तपशील",
+            "about": "नाव, पत्ता, मोबाइल आणि गृह राज्य.",
+            "button": "दुकानाचा तपशील भरा"
+          },
+          "bank": {
+            "title": "बँक खाती जोडा",
+            "about": "UPI किंवा बँक ट्रान्सफरचे पैसे योग्य खात्यात नोंदतात.",
+            "button": "बँक खाती जोडा"
+          },
+          "products": {
+            "title": "तुमची उत्पादने जोडा",
+            "about": "एक-एक जोडा किंवा शीट आयात करा.",
+            "button": "उत्पादने जोडा"
+          },
+          "shelf": {
+            "title": "ठेवलेला माल मोजा",
+            "about": "सुरुवातीचा साठा नोंदवा.",
+            "button": "साठा नोंदवा"
+          },
+          "bill": {
+            "title": "पहिले बिल बनवा",
+            "about": "वस्तू निवडा, पैसे घ्या, बिल छापा.",
+            "button": "बिलिंग उघडा"
+          },
+          "account": {
+            "title": "तुमचे खाते तपासा",
+            "about": "स्वतःचा पासवर्ड ठेवा.",
+            "button": "माझे खाते उघडा"
+          }
+        },
+        "field": {
+          "legalName": "दुकानाचे नाव *",
+          "tradeName": "व्यापारी नाव (बिलावर छापले जाईल)",
+          "address": "पत्ता *",
+          "contactPhone": "मोबाइल *",
+          "contactEmail": "ईमेल",
+          "gstin": "GSTIN",
+          "stateCode": "गृह राज्य *"
+        },
+        "v": {
+          "required": "हे आवश्यक आहे",
+          "state": "गृह राज्य निवडा",
+          "digits": "फक्त अंक",
+          "short": "किमान 10 अंक",
+          "phone": "मोबाइलसाठी 10 अंक; लँडलाइनसाठी 0 ने सुरू होणारे 11 अंक",
+          "email": "ईमेल पत्ता योग्य नाही",
+          "gstin": "GSTIN योग्य नाही. उदाहरण: 27ABCDE1234F1Z5",
+          "gstinState": "GSTIN चे पहिले दोन अंक गृह राज्याशी जुळले पाहिजेत"
+        },
+        "identity": "दुकानाची ओळख आणि कर",
+        "notFinished": "दुकान सेटअप अपूर्ण आहे. अजून रिकामे: {{fields}}",
+        "taxHint": "गृह राज्यातील विक्रीवर CGST + SGST; इतर राज्यात IGST.",
+        "saveShop": "दुकानाचा तपशील जतन करा",
+        "shopSaved": "तपशील जतन झाला. बदललेला GSTIN फक्त नव्या दस्तऐवजांना लागू होईल.",
+        "billTitle": "बिल सेटिंग (टॅक्स इनव्हॉइस)",
+        "paper": "बिलाचा कागद",
+        "showBatch": "बिलावर बॅच छापा",
+        "showExpiry": "बिलावर एक्सपायरी छापा",
+        "footer": "तळटीप",
+        "billHint": "आधी मुदत संपणाऱ्या लॉटमधून साठा घेतला जातो. प्रतींची संख्या बिल छापताना निवडा.",
+        "saveBill": "बिल सेटिंग जतन करा",
+        "billSaved": "बिल सेटिंग जतन झाली",
+        "preview": "बिलाचा नमुना पहा",
+        "previewReady": "नमुना तयार झाला",
+        "noPreview": "तुम्हाला बिल बदलण्याची किंवा नमुना पाहण्याची परवानगी नाही.",
+        "licences": "परवाने",
+        "licencesAbout": "प्रत्येक शाखेचे बियाणे, खत आणि कीटकनाशक परवाने व त्यांची मुदत.",
+        "openLicences": "परवाने उघडा",
+        "numbering": "बिल क्रमांक",
+        "needYear": "आधी शाखा आणि आर्थिक वर्ष जोडा.",
+        "branch": "शाखा (आर्थिक वर्ष {{year}})",
+        "noSeries": "या शाखेची टॅक्स इनव्हॉइस मालिका अजून नाही.",
+        "nextBill": "पुढील बिल क्रमांक: {{number}}",
+        "issued": "{{n}} क्रमांक दिले गेले आहेत, म्हणून ही मालिका बदलता येत नाही.",
+        "prefix": "सुरुवातीची अक्षरे",
+        "nextNumber": "पुढील क्रमांक",
+        "digits": "अंक",
+        "badSeries": "सुरुवातीची अक्षरे, पुढील क्रमांक आणि अंक तपासा.",
+        "saveNumber": "क्रमांक जतन करा",
+        "numberSaved": "क्रमांक जतन झाले",
+        "loadFailed": "लोड झाले नाही."
+      }
+    }
+  }
+}

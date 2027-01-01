@@ -30,6 +30,7 @@ import {
   matchesActivity,
   type ActivityFilterValue,
 } from './Parity17';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 const emptyCase = (): CaseForm => ({
   kind: 'QUERY',
@@ -181,6 +182,8 @@ function Contacts({ customerId, open }: { customerId: string; open: boolean }) {
   const { sal, q } = usePanel(open, 'contacts', customerId, (c, sig) => fetchContacts(c, customerId, sig));
   const qc = useQueryClient();
   const can = sal.can(PP.household);
+  const fc = useFieldRules(adding ? 'customer_phones.create' : null);
+  const missing = fc.missing({ relation: f.relation }, { relation: t('customers.service.relation') });
   const errs = contactErrors(f);
   const bad = (e: string) => (tried && errs.includes(e as never) ? t(`customers.service.v.c_${e}`) : null);
   const reload = () => void qc.invalidateQueries({ queryKey: ['sal', 'cust'] });
@@ -191,8 +194,8 @@ function Contacts({ customerId, open }: { customerId: string; open: boolean }) {
   }
   function save() {
     setTried(true);
-    if (contactErrors(f).length > 0) return;
-    const body = buildContact(f);
+    if (contactErrors(f).length > 0 || missing.length > 0) return;
+    const body = fc.strip(buildContact(f));
     void sal.act(
       t('customers.service.contactAdded'),
       () => addContact(sal.client!, customerId, body, key.keyFor(JSON.stringify(body))),
@@ -221,12 +224,15 @@ function Contacts({ customerId, open }: { customerId: string; open: boolean }) {
             keyboard="phone-pad"
             error={bad('phone')}
           />
-          <Field
-            label={t('customers.service.relation')}
-            value={f.relation}
-            onChange={(v) => setF({ ...f, relation: v })}
-            error={bad('relation')}
-          />
+          {fc.wrap('relation', t('customers.service.relation'), (label) => (
+            <Field
+              label={label}
+              value={f.relation}
+              onChange={(v) => setF({ ...f, relation: v })}
+              error={bad('relation')}
+            />
+          ))}
+          <Missing names={missing} />
           <Text style={s.label}>{t('customers.service.primary')}</Text>
           <Chips
             options={[

@@ -5,6 +5,7 @@ import { Button } from '@/ui/Button';
 import { Card, Check, Chips, Field, Notice, kit, useActionKey } from '@/ui/kit';
 import { StateView } from '../stock/StateView';
 import { useAction } from '../hr/kit';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import {
   CRMPERM,
   createCrop,
@@ -78,6 +79,7 @@ function VillagesTab() {
               <>
                 <Reveal label={t('cus.villages.add')}>
                   <FormCard
+                    screen="villages.create"
                     fields={villageFields(t)}
                     initial={{ stateCode: emptyVillage.stateCode }}
                     submitLabel={t('cus.save')}
@@ -176,6 +178,7 @@ function VillageCard({ v, manage }: { v: Village; manage: boolean }) {
         <>
           <Reveal label={t('cus.edit')}>
             <FormCard
+              screen="villages.edit"
               fields={villageFields(t)}
               initial={{
                 stateCode: v.stateCode,
@@ -318,10 +321,16 @@ function TerritoryForm({ villages, cur }: { villages: Village[]; cur?: Territory
   const [err, setErr] = useState<string | null>(null);
   const keys = useActionKey();
   const act = useAction(keys);
+  const fc = useFieldRules(cur ? 'territories.edit' : 'territories.create');
+  const missing = fc.missing(
+    { villageIds: [...picked], ...(cur ? { status } : {}) },
+    { villageIds: t('cus.villages.pickVillages', { count: picked.size }), status: t('cus.status') },
+  );
   const go = () => {
     if (name.trim().length < 2 || name.trim().length > 80) return setErr(t('cus.v.text2'));
     setErr(null);
-    const body = { name: name.trim(), villageIds: [...picked].sort(), ...(cur ? { status } : {}) };
+    if (missing.length > 0) return;
+    const body = fc.strip({ name: name.trim(), villageIds: [...picked].sort(), ...(cur ? { status } : {}) });
     void act.run(
       () =>
         cur
@@ -355,25 +364,30 @@ function TerritoryForm({ villages, cur }: { villages: Village[]; cur?: Territory
         }}
         error={err}
       />
-      {cur ? (
-        <Chips
-          label={t('cus.status')}
-          value={status as 'ACTIVE' | 'INACTIVE'}
-          onChange={setStatus}
-          options={[
-            { id: 'ACTIVE', label: t('cus.active') },
-            { id: 'INACTIVE', label: t('cus.inactive') },
-          ]}
+      {cur
+        ? fc.wrap('status', t('cus.status'), (label) => (
+            <Chips
+              label={label}
+              value={status as 'ACTIVE' | 'INACTIVE'}
+              onChange={setStatus}
+              options={[
+                { id: 'ACTIVE', label: t('cus.active') },
+                { id: 'INACTIVE', label: t('cus.inactive') },
+              ]}
+            />
+          ))
+        : null}
+      {fc.wrap('villageIds', '', () => (
+        <VillagePick
+          villages={villages}
+          picked={picked}
+          onChange={(p) => {
+            setPicked(p);
+            act.clear();
+          }}
         />
-      ) : null}
-      <VillagePick
-        villages={villages}
-        picked={picked}
-        onChange={(p) => {
-          setPicked(p);
-          act.clear();
-        }}
-      />
+      ))}
+      <Missing names={missing} />
       {act.failure ? <Notice tone="error" text={act.failure} /> : null}
       {act.msg ? <Notice tone="ok" text={act.msg} /> : null}
       <Button label={act.busy ? t('common.loading') : t('cus.save')} disabled={act.busy} onPress={go} />
@@ -444,6 +458,7 @@ function CropsTab() {
             {can(CRMPERM.crop) ? (
               <Reveal label={t('cus.villages.addCrop')}>
                 <FormCard
+                  screen="crops.create"
                   fields={[
                     { name: 'name', label: t('cus.villages.cropName') },
                     { name: 'durationDays', label: t('cus.villages.cropDays'), keyboard: 'number-pad' },

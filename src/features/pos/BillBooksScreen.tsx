@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { todayIST } from '../collections/receipt';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { Btn, Card, Chips, Field, Msgs, Notice, Page, Read, kit, useStk, useWrite } from '../stk/kit';
 import {
   SETTINGS_PERM,
@@ -37,6 +38,14 @@ function Books({ branches }: { branches: Branch[] }) {
   const [tried, setTried] = useState(false);
   const locked = !!edit?.book && edit.book.issued > 0;
   const error = edit ? bookError(edit.form, locked) : null;
+  const fc = useFieldRules(edit?.book ? 'bill_books.edit' : 'bill_books.create');
+  const missing =
+    edit && !locked
+      ? fc.missing(
+          { padding: edit.form.padding, nextNumber: edit.form.nextNumber },
+          { padding: t('wp48.books.padding'), nextNumber: t('wp48.books.nextNumber') },
+        )
+      : [];
   const set = (p: Partial<BookForm>) => edit && setEdit({ ...edit, form: { ...edit.form, ...p } });
   const open = (book: BillBook | null) => {
     setTried(false);
@@ -48,14 +57,14 @@ function Books({ branches }: { branches: Branch[] }) {
   function save() {
     if (!edit) return;
     setTried(true);
-    if (error) return;
+    if (error || missing.length > 0) return;
     const after = () => setEdit(null);
     if (edit.book)
-      void w.patch(`/sales/bill-books/${edit.book.id}`, updateBookBody(edit.form, locked), t('wp48.books.saved'), {
+      void w.patch(`/sales/bill-books/${edit.book.id}`, fc.strip(updateBookBody(edit.form, locked)), t('wp48.books.saved'), {
         version: edit.book.version,
         after,
       });
-    else void w.post('/sales/bill-books', createBookBody(edit.form), t('wp48.books.added'), { after });
+    else void w.post('/sales/bill-books', fc.strip(createBookBody(edit.form)), t('wp48.books.added'), { after });
   }
   const branchName = (id: string) => branches.find((b) => b.id === id)?.name ?? '';
 
@@ -89,18 +98,23 @@ function Books({ branches }: { branches: Branch[] }) {
           ) : (
             <>
               <Field label={t('wp48.books.prefix')} value={edit.form.prefix} onChange={(prefix) => set({ prefix })} />
-              <Field
-                label={t('wp48.books.padding')}
-                value={edit.form.padding}
-                onChange={(padding) => set({ padding })}
-                keyboard="number-pad"
-              />
-              <Field
-                label={t('wp48.books.nextNumber')}
-                value={edit.form.nextNumber}
-                onChange={(nextNumber) => set({ nextNumber })}
-                keyboard="number-pad"
-              />
+              {fc.wrap('padding', t('wp48.books.padding'), (label) => (
+                <Field
+                  label={label}
+                  value={edit.form.padding}
+                  onChange={(padding) => set({ padding })}
+                  keyboard="number-pad"
+                />
+              ))}
+              {fc.wrap('nextNumber', t('wp48.books.nextNumber'), (label) => (
+                <Field
+                  label={label}
+                  value={edit.form.nextNumber}
+                  onChange={(nextNumber) => set({ nextNumber })}
+                  keyboard="number-pad"
+                />
+              ))}
+              <Missing names={missing} />
             </>
           )}
           {edit.book ? (

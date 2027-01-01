@@ -34,6 +34,7 @@ import {
   type TransitionForm,
 } from './plans-logic';
 import { PlanActions } from './Parity17';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 const seasonOpts = (t: (k: string) => string) =>
   SEASONS.map((x) => ({ value: x, label: t(`customers.plans.season.${x}`) }));
@@ -70,6 +71,11 @@ function CropPlans({ customerId, open }: { customerId: string; open: boolean }) 
   const qc = useQueryClient();
   const reload = () => void qc.invalidateQueries({ queryKey: ['sal', 'cust'] });
   const canCrop = sal.can(PP.crop);
+  const fc = useFieldRules(adding ? 'crop_plans.create' : null);
+  const missing = fc.missing(
+    { plotId: f.plotId, intercrop: f.intercrop },
+    { plotId: t('customers.plans.plot'), intercrop: t('customers.plans.intercrop') },
+  );
 
   function close() {
     setAdding(false);
@@ -81,8 +87,8 @@ function CropPlans({ customerId, open }: { customerId: string; open: boolean }) 
   const bad = (e: string) => (tried && errs.includes(e as never) ? t(`customers.plans.v.${e}`) : null);
   function save() {
     setTried(true);
-    if (cropPlanErrors(f).length > 0) return;
-    const body = buildCropPlan(f);
+    if (cropPlanErrors(f).length > 0 || missing.length > 0) return;
+    const body = fc.strip(buildCropPlan(f));
     void sal.act(
       t('customers.plans.cropAdded'),
       () => createCropPlan(sal.client!, customerId, body, key.keyFor(JSON.stringify(body))),
@@ -135,22 +141,24 @@ function CropPlans({ customerId, open }: { customerId: string; open: boolean }) 
             keyboard="numeric"
             error={bad('year')}
           />
-          {(plots.q.data ?? []).length > 0 ? (
-            <>
-              <Text style={s.label}>{t('customers.plans.plot')}</Text>
-              <Chips
-                options={[
-                  { value: '', label: '-' },
-                  ...(plots.q.data ?? []).map((p) => ({
-                    value: p.id,
-                    label: `${p.name} (${p.areaAcres} ac)`,
-                  })),
-                ]}
-                value={f.plotId}
-                onChange={(v) => setF({ ...f, plotId: v })}
-              />
-            </>
-          ) : null}
+          {(plots.q.data ?? []).length > 0
+            ? fc.wrap('plotId', t('customers.plans.plot'), (label) => (
+                <>
+                  <Text style={s.label}>{label}</Text>
+                  <Chips
+                    options={[
+                      { value: '', label: '-' },
+                      ...(plots.q.data ?? []).map((p) => ({
+                        value: p.id,
+                        label: `${p.name} (${p.areaAcres} ac)`,
+                      })),
+                    ]}
+                    value={f.plotId}
+                    onChange={(v) => setF({ ...f, plotId: v })}
+                  />
+                </>
+              ))
+            : null}
           <Field
             label={t('customers.plans.area')}
             value={f.areaValue}
@@ -170,15 +178,20 @@ function CropPlans({ customerId, open }: { customerId: string; open: boolean }) 
             placeholder="YYYY-MM-DD"
             error={bad('date')}
           />
-          <Text style={s.label}>{t('customers.plans.intercrop')}</Text>
-          <Chips
-            options={[
-              { value: 'no', label: t('customers.plans.no') },
-              { value: 'yes', label: t('customers.plans.yes') },
-            ]}
-            value={f.intercrop ? 'yes' : 'no'}
-            onChange={(v) => setF({ ...f, intercrop: v === 'yes' })}
-          />
+          {fc.wrap('intercrop', t('customers.plans.intercrop'), (label) => (
+            <>
+              <Text style={s.label}>{label}</Text>
+              <Chips
+                options={[
+                  { value: 'no', label: t('customers.plans.no') },
+                  { value: 'yes', label: t('customers.plans.yes') },
+                ]}
+                value={f.intercrop ? 'yes' : 'no'}
+                onChange={(v) => setF({ ...f, intercrop: v === 'yes' })}
+              />
+            </>
+          ))}
+          <Missing names={missing} />
           <View style={s.row}>
             <Button label={t('customers.plans.save')} disabled={sal.busy} onPress={save} />
             <Button kind="ghost" label={t('customers.plans.cancel')} onPress={close} />
@@ -291,6 +304,8 @@ function PurchasePlans({ customerId, open }: { customerId: string; open: boolean
   const qc = useQueryClient();
   const reload = () => void qc.invalidateQueries({ queryKey: ['sal', 'cust'] });
   const can = sal.can(PP.plan);
+  const fc = useFieldRules(adding ? 'purchase_plans.create' : null);
+  const missing = fc.missing({ neededBy: f.neededBy }, { neededBy: t('customers.plans.neededBy') });
   const errs = purchasePlanErrors(f);
   const bad = (e: string) => (tried && errs.includes(e as never) ? t(`customers.plans.v.${e}`) : null);
   function close() {
@@ -300,8 +315,11 @@ function PurchasePlans({ customerId, open }: { customerId: string; open: boolean
   }
   function save() {
     setTried(true);
-    if (purchasePlanErrors(f).length > 0) return;
-    const body = buildPurchasePlan(f);
+    if (purchasePlanErrors(f).length > 0 || missing.length > 0) return;
+    const built = buildPurchasePlan(f);
+    // neededBy is on the line of the plan, not at the top of the body
+    const hideDate = !fc.shown('neededBy') || fc.off('neededBy');
+    const body = hideDate ? { ...built, lines: built.lines.map(({ neededBy: _, ...l }) => l) } : built;
     void sal.act(
       t('customers.plans.buyAdded'),
       () => createPurchasePlan(sal.client!, customerId, body, key.keyFor(JSON.stringify(body))),
@@ -339,13 +357,16 @@ function PurchasePlans({ customerId, open }: { customerId: string; open: boolean
             keyboard="decimal-pad"
             error={bad('qty')}
           />
-          <Field
-            label={t('customers.plans.neededBy')}
-            value={f.neededBy}
-            onChange={(v) => setF({ ...f, neededBy: v })}
-            placeholder="YYYY-MM-DD"
-            error={bad('date')}
-          />
+          {fc.wrap('neededBy', t('customers.plans.neededBy'), (label) => (
+            <Field
+              label={label}
+              value={f.neededBy}
+              onChange={(v) => setF({ ...f, neededBy: v })}
+              placeholder="YYYY-MM-DD"
+              error={bad('date')}
+            />
+          ))}
+          <Missing names={missing} />
           <View style={s.row}>
             <Button label={t('customers.plans.save')} disabled={sal.busy} onPress={save} />
             <Button kind="ghost" label={t('customers.plans.cancel')} onPress={close} />

@@ -25,6 +25,7 @@ import {
   validDay,
 } from './kit';
 import { BillsScreen, SupplierPick, type Supplier } from './PurchaseScreens';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 // Web parity, phase 2. apps/web/src/pages/{products,purchase}.js; modules/catalogue/src/domain/catalogue.ts (parseAssignments,
 // parseBulkTax) and modules/procurement/src/application/adjustments.ts (parseSupplierAdjustment).
@@ -407,6 +408,8 @@ function NoteFormCard({ onPosted, onClose }: { onPosted: () => void; onClose: ()
     enabled: ready && f.kind === 'REDUCTION',
   });
   const errs = noteErrors(f);
+  const fc = useFieldRules('supplier_notes.create');
+  const missing = fc.missing({ adjustmentDate: f.adjustmentDate }, { adjustmentDate: t('wp2.note.date') });
   const bad = (e: NoteError) => (tried && errs.includes(e) ? t(`wp2.note.v.${e}`) : null);
   const set = (k: keyof NoteForm) => (v: string) => setF({ ...f, [k]: v });
   const shownBills = (bills.data ?? []).filter(
@@ -414,8 +417,8 @@ function NoteFormCard({ onPosted, onClose }: { onPosted: () => void; onClose: ()
   );
   async function save() {
     setTried(true);
-    if (noteErrors(f).length > 0 || busy) return;
-    const body = noteBody(f);
+    if (noteErrors(f).length > 0 || missing.length > 0 || busy) return;
+    const body = fc.strip(noteBody(f));
     setBusy(true);
     setFailure(null);
     try {
@@ -511,13 +514,16 @@ function NoteFormCard({ onPosted, onClose }: { onPosted: () => void; onClose: ()
       {(bad('tax') ?? bad('taxNeedsDoc') ?? bad('both')) ? (
         <Text style={tone.error}>{bad('tax') ?? bad('taxNeedsDoc') ?? bad('both')}</Text>
       ) : null}
-      <Field
-        label={t('wp2.note.date')}
-        value={f.adjustmentDate}
-        onChange={set('adjustmentDate')}
-        placeholder="YYYY-MM-DD"
-        error={bad('date')}
-      />
+      {fc.wrap('adjustmentDate', t('wp2.note.date'), (label) => (
+        <Field
+          label={label}
+          value={f.adjustmentDate}
+          onChange={set('adjustmentDate')}
+          placeholder="YYYY-MM-DD"
+          error={bad('date')}
+        />
+      ))}
+      <Missing names={missing} />
       <Field label={t('wp2.note.reason')} value={f.reason} onChange={set('reason')} error={bad('reason')} />
       {failure ? <Text style={tone.error}>{failure}</Text> : null}
       <View style={kit.row}>

@@ -200,6 +200,7 @@ export const MODULES: AppModule[] = [
     icon: '⚙️',
     color: '#3d6b73',
     features: [
+      { key: 'shopSetup', href: '/shop-setup', icon: '🏪' },
       { key: 'setupBranches', href: '/setup-branches', icon: '🏬' },
       { key: 'setupWarehouses', href: '/setup-warehouses', icon: '🏭' },
       { key: 'setupYears', href: '/setup-years', icon: '📅' },

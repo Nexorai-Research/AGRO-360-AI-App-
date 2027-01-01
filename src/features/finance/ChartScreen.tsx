@@ -24,6 +24,7 @@ import {
 } from './api';
 import { costCentreErrors } from './logic';
 import { CsvButton } from '../accounts/Parity11';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 import { Button, Card, Chips, Field, Notice, Page, Picker, Result, Tap, kit, useFin, useWrite } from './kit';
 
 const TYPES = ['ASSET', 'LIABILITY', 'EQUITY', 'INCOME', 'EXPENSE'] as const;
@@ -84,6 +85,8 @@ function Edit({ a, onBack }: { a: Account; onBack: () => void }) {
   const [description, setDescription] = useState(a.description ?? '');
   const [active, setActive] = useState(a.active);
   const bad = name.trim().length < 2;
+  const fc = useFieldRules('ledger_accounts.edit');
+  const missing = fc.missing({ description }, { description: t('fin.description') });
   return (
     <>
       <Button kind="ghost" label={t('fin.back')} onPress={onBack} />
@@ -95,18 +98,21 @@ function Edit({ a, onBack }: { a: Account; onBack: () => void }) {
         onChange={setName}
         error={bad ? t('fin.chart.badName') : null}
       />
-      <Field label={t('fin.description')} value={description} onChange={setDescription} />
+      {fc.wrap('description', t('fin.description'), (label) => (
+        <Field label={label} value={description} onChange={setDescription} />
+      ))}
+      <Missing names={missing} />
       {a.isSystem ? null : <Check label={t('fin.active')} value={active} onChange={setActive} />}
       <Result w={w} />
       <Button
         label={t('fin.save')}
-        disabled={w.busy || bad}
+        disabled={w.busy || bad || missing.length > 0}
         onPress={() => {
-          const body = {
+          const body = fc.strip({
             name: name.trim(),
             description: description.trim() || null,
             ...(a.isSystem ? {} : { active }),
-          };
+          });
           void w.go(`edit|${a.id}|${a.version}|${JSON.stringify(body)}`, t('fin.saved'), (c, k) =>
             patchAccount(c, k, a, body),
           );
@@ -131,6 +137,11 @@ function Add({ onBack }: { onBack: () => void }) {
   const [groupId, setGroupId] = useState('');
   const [description, setDescription] = useState('');
   const bad = !/^\d{3,10}$/.test(code.trim()) || name.trim().length < 2;
+  const fc = useFieldRules('ledger_accounts.create');
+  const missing = fc.missing(
+    { groupId, description },
+    { groupId: t('fin.chart.group'), description: t('fin.description') },
+  );
   return (
     <>
       <Button kind="ghost" label={t('fin.back')} onPress={onBack} />
@@ -143,29 +154,34 @@ function Add({ onBack }: { onBack: () => void }) {
           value={type}
           onChange={setType}
         />
-        <Picker
-          label={t('fin.chart.group')}
-          blank={t('fin.chart.byCode')}
-          options={(groups.data?.items ?? [])
-            .filter((g) => g.type === type)
-            .map((g) => ({ id: g.id, label: g.name }))}
-          value={groupId}
-          onChange={setGroupId}
-        />
-        <Field label={t('fin.description')} value={description} onChange={setDescription} />
+        {fc.wrap('groupId', t('fin.chart.group'), (label) => (
+          <Picker
+            label={label}
+            blank={t('fin.chart.byCode')}
+            options={(groups.data?.items ?? [])
+              .filter((g) => g.type === type)
+              .map((g) => ({ id: g.id, label: g.name }))}
+            value={groupId}
+            onChange={setGroupId}
+          />
+        ))}
+        {fc.wrap('description', t('fin.description'), (label) => (
+          <Field label={label} value={description} onChange={setDescription} />
+        ))}
+        <Missing names={missing} />
         {bad && (code || name) ? <Notice tone="error" text={t('fin.chart.badAccount')} /> : null}
         <Result w={w} />
         <Button
           label={t('fin.chart.addAccount')}
-          disabled={w.busy || bad}
+          disabled={w.busy || bad || missing.length > 0}
           onPress={() => {
-            const body = {
+            const body = fc.strip({
               code: code.trim(),
               name: name.trim(),
               type,
               ...(groupId ? { groupId } : {}),
               ...(description.trim() ? { description: description.trim() } : {}),
-            };
+            });
             void w.go(`add|${JSON.stringify(body)}`, t('fin.chart.added'), (c, k) =>
               createAccount(c, k, body),
             );

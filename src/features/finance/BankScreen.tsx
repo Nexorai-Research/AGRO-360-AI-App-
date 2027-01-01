@@ -26,6 +26,7 @@ import {
 import { Button, Card, Chips, Field, Notice, Page, Result, kit, useFin, useWrite } from './kit';
 import { isDate, validAmount } from './logic';
 import { ImportStatement, LineEntry } from './BankExtras';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
 
 const LINE_STATUS = ['', 'UNMATCHED', 'SUGGESTED', 'MATCHED', 'RECONCILED'] as const;
 
@@ -46,12 +47,19 @@ function AddBank({ onBack }: { onBack: () => void }) {
     !/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(f.ifsc.trim()) ||
     !f.holderName.trim() ||
     !/^\d{6,20}$/.test(f.accountNumber.trim());
+  const fc = useFieldRules('bank_accounts.create');
+  const missing = fc.missing(
+    { branchName: f.branchName, upiVpa: f.upiVpa },
+    { branchName: t('fin.bank.bankBranch'), upiVpa: t('fin.bank.upi') },
+  );
   return (
     <>
       <Button kind="ghost" label={t('fin.back')} onPress={onBack} />
       <Text style={kit.sub}>{t('fin.bank.encryptedNote')}</Text>
       <Field label={t('fin.bank.bankName')} value={f.bankName} onChange={(v) => set({ bankName: v })} />
-      <Field label={t('fin.bank.bankBranch')} value={f.branchName} onChange={(v) => set({ branchName: v })} />
+      {fc.wrap('branchName', t('fin.bank.bankBranch'), (label) => (
+        <Field label={label} value={f.branchName} onChange={(v) => set({ branchName: v })} />
+      ))}
       <Field label={t('fin.bank.ifsc')} value={f.ifsc} onChange={(v) => set({ ifsc: v.toUpperCase() })} />
       <Field label={t('fin.bank.holder')} value={f.holderName} onChange={(v) => set({ holderName: v })} />
       <Field
@@ -60,23 +68,26 @@ function AddBank({ onBack }: { onBack: () => void }) {
         onChange={(v) => set({ accountNumber: v })}
         keyboard="numeric"
       />
-      <Field label={t('fin.bank.upi')} value={f.upiVpa} onChange={(v) => set({ upiVpa: v })} />
+      {fc.wrap('upiVpa', t('fin.bank.upi'), (label) => (
+        <Field label={label} value={f.upiVpa} onChange={(v) => set({ upiVpa: v })} />
+      ))}
+      <Missing names={missing} />
       {bad && (f.bankName || f.ifsc || f.accountNumber) ? (
         <Notice tone="error" text={t('fin.bank.badForm')} />
       ) : null}
       <Result w={w} />
       <Button
         label={t('fin.bank.add')}
-        disabled={w.busy || bad}
+        disabled={w.busy || bad || missing.length > 0}
         onPress={() => {
-          const body = {
+          const body = fc.strip({
             bankName: f.bankName.trim(),
             ifsc: f.ifsc.trim(),
             holderName: f.holderName.trim(),
             accountNumber: f.accountNumber.trim(),
             ...(f.branchName.trim() ? { branchName: f.branchName.trim() } : {}),
             ...(f.upiVpa.trim() ? { upiVpa: f.upiVpa.trim() } : {}),
-          };
+          });
           // the account number is sent once to the server; it is never stored in the app or logged
           void w.go(
             `add|${JSON.stringify(body)}`,
@@ -96,20 +107,27 @@ function EditBank({ b, onBack }: { b: BankAccount; onBack: () => void }) {
   const [holder, setHolder] = useState(b.holderName);
   const [upi, setUpi] = useState(b.upiVpa ?? '');
   const [active, setActive] = useState(b.active);
+  const fc = useFieldRules('bank_accounts.edit');
+  const missing = fc.missing({ upiVpa: upi }, { upiVpa: t('fin.bank.upi') });
   return (
     <>
       <Button kind="ghost" label={t('fin.back')} onPress={onBack} />
       <Text style={kit.name}>{`${b.bankName} ${b.accountNumberMasked}`}</Text>
       <Field label={t('fin.bank.holder')} value={holder} onChange={setHolder} />
-      <Field label={t('fin.bank.upi')} value={upi} onChange={setUpi} />
-      <Check label={t('fin.active')} value={active} onChange={setActive} />
+      {fc.wrap('upiVpa', t('fin.bank.upi'), (label) => (
+        <Field label={label} value={upi} onChange={setUpi} />
+      ))}
+      {fc.wrap('active', t('fin.active'), (label) => (
+        <Check label={label} value={active} onChange={setActive} />
+      ))}
+      <Missing names={missing} />
       <Text style={kit.sub}>{t('fin.bank.activeNote')}</Text>
       <Result w={w} />
       <Button
         label={t('fin.save')}
-        disabled={w.busy || !holder.trim()}
+        disabled={w.busy || !holder.trim() || missing.length > 0}
         onPress={() => {
-          const body = { holderName: holder.trim(), upiVpa: upi.trim() || null, active };
+          const body = fc.strip({ holderName: holder.trim(), upiVpa: upi.trim() || null, active });
           void w.go(`edit|${b.id}|${b.version}|${JSON.stringify(body)}`, t('fin.saved'), (c, k) =>
             patchBank(c, k, b, body),
           );
