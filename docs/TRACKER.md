@@ -1854,4 +1854,4 @@ Typecheck, lint (no errors) and the full test suite (145 suites, 1805 tests) wer
 - One Filters button on Stock and Purchases; status, period and user filters behind it; rate type, bill book and salesman behind "Bill options".
 - View, Edit and Delete sit inside their row's card (customers, purchase orders). "Add new sale" sits under the list. Invoices show Share and Print, the rest behind "More".
 - Smaller outline buttons, expired batches in red, sign-in in the app's blue.
-- Checked: typecheck, lint, 1809 automated tests. The emulator run of these changes was still going when this was written.
+- Checked: typecheck, lint, 1809 automated tests. Emulator: Menu groups 11 of 11; main checks 12 of 13 (the script looked for two customer names not on the first screen; the list was showing). Sign-in seen in the release APK, not signed in.
