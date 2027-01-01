@@ -92,9 +92,11 @@ describe('web parity 53: cancel, report dates, instalments', () => {
     expect(await screen.findByText('No promise falls in these dates.')).toBeTruthy();
   });
   it('records a promise with its instalment schedule', async () => {
-    mockGet.mockImplementation((path: string) =>
+    mockGet.mockImplementation((path: string, o?: { query?: { status?: string } }) =>
       Promise.resolve(
-        path === '/credit/promises' ? { items: [promise] } : { items: [{ id: 'c-9', name: 'Sita' }] },
+        path !== '/credit/promises'
+          ? { items: [{ id: 'c-9', name: 'Sita' }] }
+          : { items: o?.query?.status === 'PENDING' ? [] : [promise] }, // this customer has nothing waiting
       ),
     );
     await openPromises();
@@ -115,6 +117,7 @@ describe('web parity 53: cancel, report dates, instalments', () => {
             { amount: '300', promiseDate: '2099-02-10' },
             { amount: '300', promiseDate: '2099-03-10' },
           ],
+          replaces: [],
         },
         idempotencyKey: 'key-1',
       }),

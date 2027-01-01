@@ -13,7 +13,6 @@ import {
   OUTCOMES,
   XPERM,
   cancelPromise,
-  createPromise,
   fetchPromises,
   fetchReceiptList,
   recordOutcome,
@@ -22,6 +21,8 @@ import {
 } from './extras-api';
 import { buildOutcome, buildPromise, outcomeErrors, promiseErrors, splitInstallments } from './extras-logic';
 import { CancelBox, PromiseReport, RescheduleBox } from './PromiseExtras';
+import { recordPromise } from './promise-flow';
+import { useReplaceAsk } from './ReplaceAsk';
 
 type Tab = 'tasks' | 'promises' | 'receipts';
 
@@ -35,6 +36,7 @@ export default function FollowUpScreen() {
   const ready = client !== null && me !== null;
   const outcomeKey = useActionKey();
   const promiseKey = useActionKey();
+  const replace = useReplaceAsk();
 
   const tabs: { value: Tab; label: string }[] = [
     ...(can(XPERM.tasks) ? [{ value: 'tasks' as Tab, label: t('followup.tabTasks') }] : []),
@@ -90,13 +92,17 @@ export default function FollowUpScreen() {
     enabled: ready && adding && term.trim().length >= 2,
   });
 
+  /** `fn` answering false means the person chose not to go on: nothing was saved and the form stays. */
   async function act(done: string, fn: () => Promise<unknown>, after: () => void) {
     if (busy) return;
     setBusy(true);
     setFailure(null);
     setMsg(null);
     try {
-      await fn();
+      if ((await fn()) === false) {
+        setMsg(t('wp58.promiseKept'));
+        return;
+      }
       after();
       setTried(false);
       setMsg(done);
@@ -145,13 +151,16 @@ export default function FollowUpScreen() {
     }
     void act(
       t('followup.promiseSaved'),
-      () =>
-        createPromise(
-          client!,
-          customer.id,
-          body,
-          promiseKey.keyFor(`${customer.id}|${JSON.stringify(body)}`),
-        ),
+      async () =>
+        (
+          await recordPromise({
+            client: client!,
+            customerId: customer.id,
+            body,
+            confirmReplace: replace.confirmReplace,
+            keyFor: (b) => promiseKey.keyFor(`${customer.id}|${JSON.stringify(b)}`),
+          })
+        ).done,
       () => {
         promiseKey.reset();
         setAdding(false);
@@ -306,6 +315,7 @@ export default function FollowUpScreen() {
                 </>
               ) : null}
               <Field label={t('followup.note')} value={pNote} onChange={setPNote} multiline />
+              {replace.box}
               <View style={k.row}>
                 <Button label={t('followup.savePromise')} disabled={busy} onPress={savePromise} />
                 <Button kind="ghost" label={t('followup.close')} onPress={() => setAdding(false)} />

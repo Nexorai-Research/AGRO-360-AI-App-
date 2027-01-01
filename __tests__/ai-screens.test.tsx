@@ -81,26 +81,38 @@ describe('assistant', () => {
   });
 
   test('a change waits for Yes: No sends nothing, Yes posts once', async () => {
-    const CID = '11111111-1111-4111-8111-111111111111';
     const tool = {
       content: [
         { type: 'tool_use', id: 't1', name: 'add_customer', input: { name: 'Ramesh', mobile: '9876543210' } },
       ],
       stopReason: 'tool_use',
     };
-    mockPost.mockImplementation((path: string) =>
-      path === '/customers'
-        ? Promise.resolve({ id: CID })
-        : Promise.resolve(mockPost.mock.calls.length === 1 ? tool : say('Done.')),
-    );
-    mockGet.mockResolvedValue({ chatWrites: true }); // the server allows changes through the assistant (web parity 19)
+    mockPost.mockImplementation((path: string) => {
+      if (path === '/assistant/proposals')
+        return Promise.resolve({
+          proposalId: '22222222-2222-4222-8222-222222222222',
+          display: [['Name', 'Ramesh']],
+          payloadHash: 'a'.repeat(64),
+          expiresAt: new Date(Date.now() + 600_000).toISOString(),
+        });
+      if (path.endsWith('/approval'))
+        return Promise.resolve({ approvalId: '22222222-2222-4222-8222-222222222222' });
+      if (path.endsWith('/execute'))
+        return Promise.resolve({
+          result: { ref: 'c-1' },
+          verification: { verified: true, record: { id: 'c-1' } },
+        });
+      return Promise.resolve(mockPost.mock.calls.length === 1 ? tool : say('Done.'));
+    });
+    mockGet.mockResolvedValue({ chatWrites: true, approvalRequired: true }); // the server allows changes (web parity 58)
     await render(<AssistantScreen />, { wrapper });
     await ask('add ramesh 9876543210');
     await screen.findByText('Add customer Ramesh?');
-    expect(mockPost.mock.calls.filter((c) => c[0] === '/customers')).toHaveLength(0);
-    await fireEvent.press(screen.getByLabelText('Yes, do it'));
+    const writes = () => mockPost.mock.calls.filter((c) => String(c[0]).endsWith('/execute'));
+    expect(writes()).toHaveLength(0);
+    await fireEvent.press(screen.getByLabelText('Add customer'));
     await screen.findByText('Done.');
-    expect(mockPost.mock.calls.filter((c) => c[0] === '/customers')).toHaveLength(1);
+    expect(writes()).toHaveLength(1);
   });
 
   test('saying No changes nothing', async () => {
@@ -116,14 +128,26 @@ describe('assistant', () => {
         ],
         stopReason: 'tool_use',
       })
+      .mockResolvedValueOnce({
+        proposalId: '22222222-2222-4222-8222-222222222222',
+        display: [['Name', 'Ramesh']],
+        payloadHash: 'a'.repeat(64),
+        expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      })
+      .mockResolvedValueOnce({ state: 'REJECTED' })
       .mockResolvedValueOnce(say('Okay, not added.'));
-    mockGet.mockResolvedValue({ chatWrites: true });
+    mockGet.mockResolvedValue({ chatWrites: true, approvalRequired: true });
     await render(<AssistantScreen />, { wrapper });
     await ask('add ramesh');
     await screen.findByText('Add customer Ramesh?');
-    await fireEvent.press(screen.getByLabelText('No'));
+    await fireEvent.press(screen.getByLabelText('Cancel'));
     await screen.findByText('Okay, not added.');
-    expect(mockPost.mock.calls.map((c) => c[0])).toEqual(['/assistant/chat', '/assistant/chat']);
+    expect(mockPost.mock.calls.map((c) => c[0])).toEqual([
+      '/assistant/chat',
+      '/assistant/proposals',
+      `/assistant/proposals/${'22222222-2222-4222-8222-222222222222'}/cancel`,
+      '/assistant/chat',
+    ]);
   });
 
   test('a model that keeps calling tools is stopped after the step limit', async () => {

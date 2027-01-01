@@ -11,6 +11,7 @@ import { colors, radius, lineStrong, surface } from '@/ui/theme';
 import { BarcodeScanner } from '../stock/BarcodeScanner';
 import { StateView } from '../stock/StateView';
 import { todayIST } from '../collections/receipt';
+import { XPERM } from '../collections/extras-api';
 import {
   PERM,
   fetchBranches,
@@ -71,6 +72,8 @@ import {
   searchOrCached,
   type Readiness,
 } from '../offline/offline';
+import { counterPromise, recordPromise } from '../collections/promise-flow';
+import { useReplaceAsk } from '../collections/ReplaceAsk';
 import { offlineKey } from '../offline/useOfflineSync';
 import type { Op } from '../offline/journal';
 
@@ -157,6 +160,11 @@ export default function PosScreen({
 
   const keeper = useRef(createKeyKeeper(newId));
   const sending = useRef(false);
+  // web parity 58: "the customer promises to pay by this date", recorded once the bill is saved
+  const [promised, setPromised] = useState(false);
+  const [promiseNote, setPromiseNote] = useState<string | null>(null);
+  const [promising, setPromising] = useState(false);
+  const replace = useReplaceAsk();
   const seq = useRef(0);
 
   const q = useDebounced(search.trim(), 300);
@@ -351,20 +359,60 @@ export default function PosScreen({
   // an edit cancels and reissues on the server in one step, so it is never saved offline
   const canSaveOffline =
     offlineMode && !cart.editing && offlineReady?.ok === true && (estimate !== null || customer !== null);
-  // a reminder day is asked only when something is left on credit (the server refuses it on a paid bill). Not offline: the total is
-  // only an estimate there.
+  // a reminder day is asked only when something is left on credit (the server refuses it on a paid bill). Offline the total is only
+  // an estimate, so it is asked only when nothing is paid now: a wrong guess would make the server hold the whole bill back.
   const onCredit =
     !offlineMode && !!preview && customer !== null && Number(creditLeft(preview.totals.total, tenders)) > 0;
-  const reminder = onCredit ? (cart.reminderDate?.trim() ?? '') : '';
+  const onCreditOffline = offlineMode && !cart.editing && customer !== null && tenders.length === 0;
+  const reminder = onCredit || onCreditOffline ? (cart.reminderDate?.trim() ?? '') : '';
   const reminderBad = reminder !== '' && !reminderOk(reminder, billDate);
+  const canPromise = me?.permissions === undefined || me.permissions.includes(XPERM.promise);
+  const showPromise = onCredit && !cart.editing && canPromise && reminder !== '' && !reminderBad;
+
+  /** The bill is saved whatever happens here: a promise that cannot be recorded is said in words, never as a bill error. */
+  async function recordCounterPromise(bill: InvoiceResult, customerId: string, day: string) {
+    const p = counterPromise({
+      creditAmount: String(bill.creditAmount),
+      reminderDate: day,
+      billNumber: bill.number,
+      today: todayIST(),
+    });
+    if ('why' in p) {
+      setPromiseNote(t(`wp58.promise.${p.why}`));
+      return;
+    }
+    setPromising(true);
+    try {
+      // one key per request body: a changed list of replaced promises is a different request
+      const keys = createKeyKeeper(newId);
+      const out = await recordPromise({
+        client: client!,
+        customerId,
+        body: p.body,
+        confirmReplace: replace.confirmReplace,
+        keyFor: (b) => keys.keyFor(b),
+      });
+      setPromiseNote(t(out.done ? 'wp58.promise.done' : 'wp58.promiseKept'));
+    } catch (e) {
+      const m = errorMessage(e);
+      setPromiseNote(
+        isNetwork(e)
+          ? t('wp58.promise.unknown')
+          : `${t('wp58.promise.failed')} ${t(m.key, { ...m.params, correlationId: m.params.correlationId ?? '-' })}`,
+      );
+    } finally {
+      setPromising(false);
+    }
+  }
 
   async function saveOffline() {
     if (sending.current || !canSaveOffline) return;
-    if (payCheck !== 'ok') return;
+    if (payCheck !== 'ok' || reminderBad) return;
     sending.current = true;
     setBusy(true);
     try {
       const b = toInvoiceBody(effective, billDate, tenders);
+      if (reminder) b.reminderDate = reminder;
       const op = await saveOfflineSale(userId, b, {
         ...(estimate ? { estimate } : {}),
         ...(customer ? { customerName: customer.name } : {}),
@@ -397,7 +445,11 @@ export default function PosScreen({
         setReplaced(editing.number);
         setDone(out.invoice);
         void qc.invalidateQueries({ queryKey: ['pos2'] });
-      } else setDone(await postInvoice(client, b, key));
+      } else {
+        const saved = await postInvoice(client, b, key);
+        setDone(saved);
+        if (showPromise && promised) void recordCounterPromise(saved, customer!.id, reminder);
+      }
       keeper.current.reset();
     } catch (e) {
       setFailure(errorMessage(e));
@@ -423,6 +475,8 @@ export default function PosScreen({
     setDone(null);
     setSavedOffline(null);
     setReplaced(null);
+    setPromised(false);
+    setPromiseNote(null);
   }
 
   async function hold() {
@@ -552,7 +606,9 @@ export default function PosScreen({
             <Text style={s.line}>{t('pos.creditLine', { amount: formatINR(done.creditAmount) })}</Text>
           ) : null}
         </View>
-        <Button label={t('pos.newBill')} onPress={newBill} />
+        {replace.box}
+        {promiseNote ? <Text style={s.line}>{promiseNote}</Text> : null}
+        <Button label={t('pos.newBill')} disabled={promising} onPress={newBill} />
       </ScrollView>
     );
   }
@@ -696,7 +752,9 @@ export default function PosScreen({
       {effective.lines.length === 0 ? <Text style={s.sub}>{t('pos.emptyCart')}</Text> : null}
       {effective.lines.map((l, i) => (
         <View // an edited bill can hold the same product twice (one line per batch)
-          key={`${l.skuId}-${l.warehouseId}-${effective.lines.slice(0, i).filter((x) => x.skuId === l.skuId && x.warehouseId === l.warehouseId).length}`} style={s.card}>
+          key={`${l.skuId}-${l.warehouseId}-${effective.lines.slice(0, i).filter((x) => x.skuId === l.skuId && x.warehouseId === l.warehouseId).length}`}
+          style={s.card}
+        >
           <View style={s.row}>
             <Text style={[s.name, s.grow]}>{l.name}</Text>
             <Pressable
@@ -774,6 +832,9 @@ export default function PosScreen({
                   : t('wp14.pos.noEstimate')}
               </Text>
               <Text style={s.sub}>{t('wp14.pos.estimateHint')}</Text>
+              {cart.rateType === 'CREDIT' || cart.rateType === 'WHOLESALE' ? (
+                <Text style={s.sub}>{t('wp58.rateNotInEstimate')}</Text>
+              ) : null}
             </>
           ) : previewErr ? (
             <Text style={s.error}>
@@ -978,7 +1039,7 @@ export default function PosScreen({
           ) : null}
           {payCheck === 'none' ? err('payNone') : null}
           {payCheck === 'short' ? err('payShort') : null}
-          {onCredit ? (
+          {onCredit || onCreditOffline ? (
             <View>
               <Text style={s.label}>{t('wp48.reminder')}</Text>
               <TextInput
@@ -993,6 +1054,17 @@ export default function PosScreen({
                 style={s.input}
               />
               {reminderBad ? <Text style={s.fieldError}>{t('wp48.reminderBad')}</Text> : null}
+              {showPromise ? (
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={t('wp58.promise.tick')}
+                  accessibilityState={{ checked: promised }}
+                  onPress={() => setPromised((v) => !v)}
+                  style={s.link}
+                >
+                  <Text style={s.linkTxt}>{`${promised ? '☑' : '☐'} ${t('wp58.promise.tick')}`}</Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
           {offlineMode && cart.editing ? <Text style={s.error}>{t('wp48.editOnline')}</Text> : null}
@@ -1014,7 +1086,7 @@ export default function PosScreen({
               ) : null}
               <Button
                 label={busy ? t('common.loading') : t('wp14.pos.save')}
-                disabled={busy || payCheck !== 'ok' || !canSaveOffline}
+                disabled={busy || payCheck !== 'ok' || reminderBad || !canSaveOffline}
                 onPress={() => void saveOffline()}
               />
             </>

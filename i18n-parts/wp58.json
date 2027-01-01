@@ -1,0 +1,104 @@
+{
+ "en": {
+  "wp58": {
+   "cancel": "Cancel",
+   "saving": "Saving…",
+   "expired": "That request expired. Nothing was changed.",
+   "saved": { "customer": "Saved: the customer was added.", "payment": "Saved: the payment was recorded." },
+   "failed": { "customer": "The customer was not added.", "payment": "The payment was not recorded." },
+   "unknown": {
+    "customer": "I could not confirm whether the customer was added. Please check the Customers screen before trying again.",
+    "payment": "I could not confirm whether the payment was recorded. Please check the Receipts screen before trying again, so that it is not recorded twice."
+   },
+   "promiseKept": "The promise was not recorded: the earlier one was kept.",
+   "replace": {
+    "title": "Replace the pending promise?",
+    "lead_one": "This customer already has a promise waiting. Recording this one cancels it:",
+    "lead_other": "This customer already has {{count}} promises waiting. Recording this one cancels them:",
+    "line": "{{amount}} due {{date}}",
+    "received": "(received so far {{amount}})",
+    "foot": "Money already received for an old promise does not count towards the new one.",
+    "yes": "Replace it",
+    "no": "Keep the earlier one"
+   },
+   "promise": {
+    "tick": "The customer promises to pay by this date",
+    "done": "Promise recorded.",
+    "failed": "The bill is saved, but the promise could not be recorded.",
+    "unknown": "The bill is saved. Could not confirm whether the promise was recorded: check the Promises list.",
+    "nothingOwed": "Nothing is left on credit, so no promise was recorded.",
+    "noDate": "Choose the payment reminder date to record the promise.",
+    "dateNotLater": "The promise was not recorded: its date must be after today."
+   },
+   "rateNotInEstimate": "The credit or wholesale rate is not included in this estimate."
+  }
+ },
+ "hi": {
+  "wp58": {
+   "cancel": "रद्द करें",
+   "saving": "सहेजा जा रहा है…",
+   "expired": "यह अनुरोध समाप्त हो गया। कुछ नहीं बदला।",
+   "saved": { "customer": "सहेज लिया: ग्राहक जुड़ गया।", "payment": "सहेज लिया: भुगतान दर्ज हो गया।" },
+   "failed": { "customer": "ग्राहक नहीं जोड़ा गया।", "payment": "भुगतान दर्ज नहीं हुआ।" },
+   "unknown": {
+    "customer": "पक्का नहीं हो सका कि ग्राहक जुड़ा या नहीं। दोबारा कोशिश से पहले ग्राहक स्क्रीन देखें।",
+    "payment": "पक्का नहीं हो सका कि भुगतान दर्ज हुआ या नहीं। दो बार दर्ज न हो, इसलिए दोबारा कोशिश से पहले रसीद स्क्रीन देखें।"
+   },
+   "promiseKept": "वादा दर्ज नहीं किया गया: पहले वाला रखा गया।",
+   "replace": {
+    "title": "बाकी वादा बदलें?",
+    "lead_one": "इस ग्राहक का एक वादा बाकी है। नया दर्ज करने पर वह रद्द होगा:",
+    "lead_other": "इस ग्राहक के {{count}} वादे बाकी हैं। नया दर्ज करने पर वे रद्द होंगे:",
+    "line": "{{amount}}, तारीख {{date}}",
+    "received": "(अब तक मिला {{amount}})",
+    "foot": "पुराने वादे पर मिली रकम नए वादे में नहीं गिनी जाती।",
+    "yes": "बदल दें",
+    "no": "पहले वाला रखें"
+   },
+   "promise": {
+    "tick": "ग्राहक इस तारीख तक चुकाने का वादा करता है",
+    "done": "वादा दर्ज हो गया।",
+    "failed": "बिल सहेज लिया गया, पर वादा दर्ज नहीं हो सका।",
+    "unknown": "बिल सहेज लिया गया। वादा दर्ज हुआ या नहीं, पक्का नहीं: वादों की सूची देखें।",
+    "nothingOwed": "उधार कुछ बाकी नहीं, इसलिए वादा दर्ज नहीं हुआ।",
+    "noDate": "वादा दर्ज करने के लिए भुगतान याद दिलाने की तारीख चुनें।",
+    "dateNotLater": "वादा दर्ज नहीं हुआ: तारीख आज के बाद की होनी चाहिए।"
+   },
+   "rateNotInEstimate": "इस अनुमान में उधार या थोक भाव शामिल नहीं है।"
+  }
+ },
+ "mr": {
+  "wp58": {
+   "cancel": "रद्द करा",
+   "saving": "जतन होत आहे…",
+   "expired": "ही विनंती कालबाह्य झाली. काहीही बदलले नाही.",
+   "saved": { "customer": "जतन झाले: ग्राहक जोडला.", "payment": "जतन झाले: पेमेंट नोंदवले." },
+   "failed": { "customer": "ग्राहक जोडला गेला नाही.", "payment": "पेमेंट नोंदवले गेले नाही." },
+   "unknown": {
+    "customer": "ग्राहक जोडला गेला का हे नक्की करता आले नाही. पुन्हा प्रयत्न करण्यापूर्वी ग्राहक स्क्रीन तपासा.",
+    "payment": "पेमेंट नोंदले का हे नक्की करता आले नाही. दोनदा नोंद होऊ नये म्हणून पुन्हा प्रयत्न करण्यापूर्वी पावती स्क्रीन तपासा."
+   },
+   "promiseKept": "वचन नोंदवले नाही: आधीचे ठेवले.",
+   "replace": {
+    "title": "बाकी वचन बदलायचे?",
+    "lead_one": "या ग्राहकाचे एक वचन बाकी आहे. नवीन नोंदवल्यास ते रद्द होईल:",
+    "lead_other": "या ग्राहकाची {{count}} वचने बाकी आहेत. नवीन नोंदवल्यास ती रद्द होतील:",
+    "line": "{{amount}}, तारीख {{date}}",
+    "received": "(आतापर्यंत मिळाले {{amount}})",
+    "foot": "जुन्या वचनावर मिळालेली रक्कम नवीन वचनात धरली जात नाही.",
+    "yes": "बदला",
+    "no": "आधीचे ठेवा"
+   },
+   "promise": {
+    "tick": "ग्राहक या तारखेपर्यंत पैसे देण्याचे वचन देतो",
+    "done": "वचन नोंदवले.",
+    "failed": "बिल जतन झाले, पण वचन नोंदवता आले नाही.",
+    "unknown": "बिल जतन झाले. वचन नोंदले का हे नक्की नाही: वचनांची यादी तपासा.",
+    "nothingOwed": "उधारी बाकी नाही, म्हणून वचन नोंदवले नाही.",
+    "noDate": "वचन नोंदवण्यासाठी आठवणीची तारीख निवडा.",
+    "dateNotLater": "वचन नोंदवले नाही: तारीख आजच्या नंतरची हवी."
+   },
+   "rateNotInEstimate": "या अंदाजात उधारी किंवा घाऊक दर धरलेला नाही."
+  }
+ }
+}

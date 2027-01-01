@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -6,11 +6,16 @@ import { useAuth } from '@/auth/AuthProvider';
 import { currentLanguage, setLanguage } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { colors, radius } from '@/ui/theme';
+import type { ApiClient } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { newId } from '@/device';
 import { Notice, k, useErrorText } from '../purchase/ui';
 import { askAssistant, type Block, type ChatMessage } from './api';
-import { chatWritesAllowed, classifyReply, makeTools, runToolUses } from './tools';
+import { classifyReply, makeTools, runToolUses } from './tools';
+import { writeByProposal, type CardEnd, type ProposalAction, type WriteOutcome } from './proposals';
+
+/** The server's proposal lifetime. The server's clock decides; this only ends the card. */
+const MAX_CARD_LIFE = 10 * 60_000;
 
 /** At most this many model calls for one question: a model that keeps asking for tools is stopped. */
 export const MAX_STEPS = 8;
@@ -23,6 +28,8 @@ interface Line {
 interface Ask {
   title: string;
   rows: [string, string][];
+  yes: string;
+  no: string;
   answer: (yes: boolean) => void;
 }
 
@@ -51,33 +58,100 @@ export default function AssistantScreen() {
   const history = useRef<ChatMessage[]>([]);
   const lock = useRef(false);
   const seq = useRef(0);
+  const [saving, setSaving] = useState(false);
+  const gone = useRef(false);
+  /** Set when a write of this request ended unknown: no further proposal is made in it. */
+  const unsure = useRef(false);
+  const endCard = useRef<((why: CardEnd) => void) | null>(null);
+  // leaving the screen ends a waiting card, and its proposal is cancelled on the server
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      endCard.current?.('closed');
+    };
+  }, []);
   const can = (p: string) => me?.permissions === undefined || me.permissions.includes(p);
 
-  const tools = useMemo(
-    () =>
-      client
-        ? makeTools({
-            client,
-            can,
-            confirm: (title, rows) =>
-              new Promise<boolean>((resolve) => {
-                setHint(null);
-                setAsk({ title, rows, answer: (y) => (setAsk(null), setHint(null), resolve(y)) });
-              }),
-            writesAllowed: () => chatWritesAllowed(client),
-            go: (r) => router.push(r as never),
-            openCustomer: (id) => router.push(`/customers/${id}` as never),
-            setLang: (c) => void setLanguage(c),
-            signOut: () => void signOut(),
-            today: indiaToday,
-          })
-        : null,
-    // can() reads the current user; the tools are rebuilt only when the session changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [client, me],
-  );
-
   const push = (who: Line['who'], text: string) => setLines((l) => [...l, { id: ++seq.current, who, text }]);
+
+  /** A business write: the server's proposal, this screen's card with the server's rows, and only its button confirms. */
+  async function propose(
+    action: ProposalAction,
+    args: Record<string, string>,
+    card: { title: string; label: string },
+  ): Promise<WriteOutcome> {
+    if (unsure.current) return { status: 'unknown' };
+    let confirmed = false;
+    const out = await writeByProposal({
+      client: client!,
+      action,
+      args,
+      ended: () => (gone.current ? 'closed' : null),
+      confirm: (rows, expiresAt) =>
+        new Promise<true | CardEnd>((resolve) => {
+          const done = (said: true | CardEnd) => {
+            clearTimeout(timer);
+            endCard.current = null;
+            setHint(null);
+            setAsk(null);
+            if (said === true) {
+              confirmed = true;
+              setSaving(true);
+            } else if (said === 'expired') push('bot', t('wp58.expired'));
+            resolve(said);
+          };
+          // a time already past means this phone's clock is ahead: the server has only just made the proposal
+          const left = Date.parse(expiresAt) - Date.now();
+          const timer = setTimeout(
+            () => done('expired'),
+            left > 0 ? Math.min(left, MAX_CARD_LIFE) : MAX_CARD_LIFE,
+          );
+          endCard.current = done;
+          setHint(null);
+          setAsk({
+            title: card.title,
+            rows,
+            yes: card.label,
+            no: t('wp58.cancel'),
+            answer: (y) => done(y ? true : 'cancelled'),
+          });
+        }),
+    });
+    setSaving(false);
+    // said by the screen itself, not left to the model's wording: the model may fail or say something else
+    const key = action === 'customer.create' ? 'customer' : 'payment';
+    if (confirmed && out.status === 'done') push('bot', t(`wp58.saved.${key}`));
+    if (confirmed && out.status === 'failed') push('bot', `${t(`wp58.failed.${key}`)} ${out.message}`);
+    if (out.status === 'unknown') {
+      unsure.current = true;
+      push('bot', t(`wp58.unknown.${key}`));
+    }
+    return out;
+  }
+  /** The tools of one request: built when it is sent, so they carry the person's own words in it. */
+  const toolsFor = (api: ApiClient, words: string) =>
+    makeTools({
+      client: api,
+      can,
+      confirm: (title, rows) =>
+        new Promise<boolean>((resolve) => {
+          setHint(null);
+          setAsk({
+            title,
+            rows,
+            yes: t('ai.yes'),
+            no: t('ai.no'),
+            answer: (y) => (setAsk(null), setHint(null), resolve(y)),
+          });
+        }),
+      propose,
+      words: () => words,
+      go: (r) => router.push(r as never),
+      openCustomer: (id) => router.push(`/customers/${id}` as never),
+      setLang: (c) => void setLanguage(c),
+      signOut: () => void signOut(),
+    });
 
   async function submit() {
     const q = draft.trim();
@@ -90,8 +164,10 @@ export default function AssistantScreen() {
       else setHint(t('wp19.useButtons'));
       return;
     }
-    if (!q || lock.current || !client || !tools) return;
+    if (!q || lock.current || !client) return;
+    const tools = toolsFor(client, q);
     lock.current = true;
+    unsure.current = false;
     setBusy(true);
     setFailure(null);
     setDraft('');
@@ -177,7 +253,9 @@ export default function AssistantScreen() {
             <Text style={k.name}>{live}</Text>
           </View>
         ) : null}
-        {busy && !ask && !live ? <Text style={k.sub}>{t('ai.thinking')}</Text> : null}
+        {busy && !ask && !live ? (
+          <Text style={k.sub}>{t(saving ? 'wp58.saving' : 'ai.thinking')}</Text>
+        ) : null}
         {ask ? (
           <View style={[k.card, { borderColor: colors.warn }]}>
             <Text style={k.name}>{ask.title}</Text>
@@ -187,8 +265,8 @@ export default function AssistantScreen() {
               </Text>
             ))}
             <View style={k.row}>
-              <Button label={t('ai.yes')} onPress={() => ask.answer(true)} />
-              <Button kind="ghost" label={t('ai.no')} onPress={() => ask.answer(false)} />
+              <Button label={ask.yes} onPress={() => ask.answer(true)} />
+              <Button kind="ghost" label={ask.no} onPress={() => ask.answer(false)} />
             </View>
             {hint ? <Text style={k.sub}>{hint}</Text> : null}
           </View>
