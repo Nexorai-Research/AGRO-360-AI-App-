@@ -8,6 +8,8 @@ import { saveAndShare } from '../admin/usr-files';
 import { Btn, Card, Field, Notice, Page, kit, useStk } from './kit';
 import { SupplierPick, type Supplier } from './PurchaseScreens';
 import { BulkRows, Said, useRun } from './BulkRows';
+import { NewSupplier } from './NewSupplier';
+import type { Made, Seller } from './new-items-logic';
 import {
   UNVERIFIED,
   canRelease,
@@ -82,6 +84,10 @@ function Signed({
   const [chosen, setChosen] = useState<Record<number, Supplier>>({});
   const [typed, setTyped] = useState<Record<number, string>>({});
   const [confirmed, setConfirmed] = useState('');
+  const [made, setMade] = useState<Record<string, Made>>({});
+  // the new-supplier form of a bill: opened or closed by the person
+  const [asking, setAsking] = useState<Record<number, boolean>>({});
+  const [added, setAdded] = useState<Supplier[]>([]);
   const single = hold?.selfReview === true;
   const ownUpload = hold?.selfUploaded === true && !single;
   const review = can('purchase.bill.create') && !ownUpload;
@@ -92,8 +98,29 @@ function Signed({
     enabled: ready && review,
     retry: false,
   });
-  const supplierOf = (b: EvidenceBill) =>
-    chosen[b.index] ?? (single ? onlyMatch(b, suppliers.data?.items ?? []) : undefined);
+  // one of each: a supplier added here is also in the list once it is read again
+  const known = [...new Map([...(suppliers.data?.items ?? []), ...added].map((s) => [s.id, s])).values()];
+  const supplierOf = (b: EvidenceBill) => chosen[b.index] ?? (single ? onlyMatch(b, known) : undefined);
+  const noSupplier = (b: EvidenceBill) =>
+    can('purchase.supplier.manage') && !!suppliers.data && !supplierOf(b) && !onlyMatch(b, known);
+  const sellerOf = (b: EvidenceBill): Seller => {
+    const gstin = /^\d{2}[0-9A-Z]{13}$/.test((b.supplierGstin ?? '').toUpperCase())
+      ? b.supplierGstin!.toUpperCase()
+      : null;
+    return {
+      ...job.extracted?.bills?.[b.index]?.seller,
+      ...(b.supplierName ? { name: b.supplierName } : {}),
+      ...(gstin ? { gstin, stateCode: gstin.slice(0, 2) } : {}),
+    };
+  };
+  const sameSeller = (a: EvidenceBill, b: EvidenceBill) =>
+    a.supplierGstin
+      ? a.supplierGstin.toUpperCase() === (b.supplierGstin ?? '').toUpperCase()
+      : nameKey(a.supplierName) !== '' && nameKey(a.supplierName) === nameKey(b.supplierName);
+  // where one person does it all, the form is already open for the first bill of each seller who is not in the list
+  const formOpen = (b: EvidenceBill) =>
+    asking[b.index] ??
+    (single && ev.bills.find((x) => !isNote(x) && !entered(x) && sameSeller(b, x))?.index === b.index);
   // where one person does it all, a value that leaves no choice is filled in for them to check
   const buyerOf = (b: EvidenceBill) =>
     typed[b.index] ??
@@ -164,6 +191,23 @@ function Signed({
                   value={supplierOf(b) ?? null}
                   onPick={(s) => setChosen({ ...chosen, [b.index]: s })}
                 />
+                {noSupplier(b) && formOpen(b) ? (
+                  <NewSupplier
+                    seller={sellerOf(b)}
+                    onCancel={() => setAsking({ ...asking, [b.index]: false })}
+                    onAdded={(s) => {
+                      setAdded([...added, s]);
+                      const theirs = ev.bills.filter((x) => x.index === b.index || (single && sameSeller(b, x)));
+                      setChosen({ ...chosen, ...Object.fromEntries(theirs.map((x) => [x.index, s])) });
+                    }}
+                  />
+                ) : noSupplier(b) ? (
+                  <Btn
+                    kind="ghost"
+                    label={t('wp59.supplierNotListed', { n: b.index + 1 })}
+                    onPress={() => setAsking({ ...asking, [b.index]: true })}
+                  />
+                ) : null}
                 <Field
                   label={t('wp49.buyerTyped', { n: b.index + 1 })}
                   value={buyerOf(b)}
@@ -207,6 +251,8 @@ function Signed({
           {!isConfirmed ? <Text style={kit.sub}>{t('wp49.confirmFirst')}</Text> : null}
           <BulkRows
             key={fingerprint}
+            made={made}
+            onMade={(m) => setMade((x) => ({ ...x, ...m }))}
             initial={rows}
             locked={['supplier', 'supplierInvoiceNo']}
             blocked={!isConfirmed}
@@ -238,6 +284,16 @@ function Signed({
 function Unsigned({ job, post, onSaved }: { job: ScanJob; post: Post; onSaved: (r: CheckResult) => void }) {
   const { t, can, client } = useStk();
   const ak = useActionKey();
+  // GSTIN -> the name of the supplier added here; and the sellers the person left out
+  const [added, setAdded] = useState<Record<string, string>>({});
+  const [left, setLeft] = useState<Record<string, boolean>>({});
+  const offered = new Map<string, Seller>();
+  if (can('purchase.supplier.manage'))
+    for (const b of job.extracted?.bills ?? []) {
+      const s = b.newSupplier;
+      const gstin = s?.gstin?.toUpperCase();
+      if (s && gstin && !added[gstin] && !left[gstin]) offered.set(gstin, { ...b.seller, ...s });
+    }
   if (!can('purchase.bill.direct')) return <Notice tone="warn" text={t('wp49.noPost')} />;
   const send = async (csv: string, dryRun: boolean) =>
     client!.post<CheckResult>('/procurement/purchase-bills/import', {
@@ -245,7 +301,17 @@ function Unsigned({ job, post, onSaved }: { job: ScanJob; post: Post; onSaved: (
       idempotencyKey: ak.keyFor(`${dryRun}|${csv}`),
     });
   return (
+    <>
+    {[...offered].map(([gstin, seller]) => (
+      <NewSupplier
+        key={gstin}
+        seller={seller}
+        onCancel={() => setLeft((x) => ({ ...x, [gstin]: true }))}
+        onAdded={(s) => setAdded((x) => ({ ...x, [gstin]: s.name }))}
+      />
+    ))}
     <BulkRows
+      suppliers={added}
       initial={rowsFromCsv(job.extracted?.csv ?? '')}
       check={(csv) => send(csv, true)}
       save={async (csv) => {
@@ -267,6 +333,7 @@ function Unsigned({ job, post, onSaved }: { job: ScanJob; post: Post; onSaved: (
       }}
       onSaved={onSaved}
     />
+    </>
   );
 }
 

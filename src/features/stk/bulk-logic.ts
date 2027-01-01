@@ -113,6 +113,14 @@ for (const c of COLUMNS) {
   for (const s of SYNONYMS[c]?.split(' ') ?? []) if (!BY_NAME.has(s)) BY_NAME.set(s, c);
 }
 
+const DATE_COLUMNS: readonly Column[] = ['invoiceDate', 'dueDate', 'mfgDate', 'expiryDate'];
+/** An Excel date serial (days since 1899-12-30) as YYYY-MM-DD; anything else is left as written. */
+const excelDate = (v: string) => {
+  const n = Number(v);
+  if (!/^\d{5}(\.\d+)?$/.test(v) || n < 20000 || n > 80000) return v;
+  return new Date(Math.round((n - 25569) * 86400000)).toISOString().slice(0, 10);
+};
+
 /** A grid (first row = column names) to template rows. Columns it does not know are left out and named. Empty rows are dropped. */
 export function gridToRows(grid: string[][]): { rows: Row[]; unused: string[] } {
   const head = (grid[0] ?? []).map((h) => h.trim());
@@ -131,7 +139,9 @@ export function gridToRows(grid: string[][]): { rows: Row[]; unused: string[] } 
   for (const cells of grid.slice(1)) {
     const r = emptyRow();
     map.forEach((c, i) => {
-      if (c) r[c] = (cells[i] ?? '').trim();
+      if (!c) return;
+      const v = (cells[i] ?? '').trim();
+      r[c] = DATE_COLUMNS.includes(c) ? excelDate(v) : v;
     });
     if (COLUMNS.some((c) => r[c] !== '')) rows.push(r);
   }
@@ -152,7 +162,21 @@ export interface ScanJob {
   source: string | null;
   extracted: {
     csv?: string;
-    bills?: { invoiceNo?: string | null; notes?: string[]; duplicateOf?: { number?: string | null } | null }[];
+    bills?: {
+      invoiceNo?: string | null;
+      notes?: string[];
+      duplicateOf?: { number?: string | null } | null;
+      /** A seller whose GSTIN no supplier has, and everything the bill says about the seller. */
+      newSupplier?: { name: string; gstin: string; stateCode: string; mobile: string | null } | null;
+      seller?: {
+        name?: string;
+        gstin?: string | null;
+        stateCode?: string | null;
+        mobile?: string | null;
+        address?: string | null;
+        creditDays?: number;
+      } | null;
+    }[];
     notes?: string[];
     evidence?: {
       evidenceHash?: unknown;

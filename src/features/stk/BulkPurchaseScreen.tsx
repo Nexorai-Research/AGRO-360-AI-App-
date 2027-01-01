@@ -17,6 +17,7 @@ import {
   type Row,
   type ScanJob,
 } from './bulk-logic';
+import { MAX_XLSX_BYTES, XlsxError, xlsxToGrid } from './xlsx';
 
 type Tab = 'scans' | 'sheet';
 const STATUSES = ['REVIEW', 'QUEUED', 'PROCESSING', 'FAILED', 'REJECTED', 'POSTED'] as const;
@@ -102,7 +103,21 @@ function Scans({ open }: { open: (id: string) => void }) {
   );
 }
 
-/** A CSV file of many bills: pick (or type) the rows, check them, then save all or none. */
+/** The grid of a picked CSV or Excel file, or the words for why it cannot be read. */
+async function readGrid(a: DocumentPicker.DocumentPickerAsset): Promise<string[][] | XlsxError['reason']> {
+  const file = new File(a.uri);
+  if (/\.csv$/i.test(a.name)) return parseCsvText(await file.text());
+  // the size is looked at before the file is read into memory
+  if ((a.size ?? file.size ?? 0) > MAX_XLSX_BYTES) return 'TOO_BIG';
+  try {
+    return xlsxToGrid(await file.bytes());
+  } catch (e) {
+    if (e instanceof XlsxError) return e.reason;
+    throw e;
+  }
+}
+
+/** A CSV or Excel file of many bills: pick (or type) the rows, check them, then save all or none. */
 function Sheet() {
   const { t, client } = useStk();
   const act = useRun();
@@ -144,8 +159,11 @@ function Sheet() {
               const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
               const a = r.canceled ? undefined : r.assets[0];
               if (!a) return;
-              if (!/\.csv$/i.test(a.name)) return t('wp49.csvOnly');
-              const { rows, unused } = gridToRows(parseCsvText(await new File(a.uri).text()));
+              if (/\.xls$/i.test(a.name)) return t('wp59.oldExcel');
+              if (!/\.(csv|xlsx)$/i.test(a.name)) return t('wp49.csvOnly');
+              const grid = await readGrid(a);
+              if (typeof grid === 'string') return t(`wp59.xlsx.${grid}`);
+              const { rows, unused } = gridToRows(grid);
               if (rows.length === 0 || rows.length > MAX_ROWS) return t('wp49.rowCount', { max: MAX_ROWS });
               load(a.name, rows, unused);
             })
