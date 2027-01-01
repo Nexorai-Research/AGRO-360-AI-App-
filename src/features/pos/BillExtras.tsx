@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -51,39 +52,41 @@ export default function BillExtras({
 
   return (
     <Card>
-      <Chips<RateType | 'NORMAL'>
-        label={t('wp48.rateType')}
-        options={[
-          { id: 'NORMAL', label: t('wp48.rate.normal') },
-          { id: 'CREDIT', label: t('wp48.rate.credit') },
-          { id: 'WHOLESALE', label: t('wp48.rate.wholesale') },
-        ]}
-        value={cart.rateType || 'NORMAL'}
-        onChange={(v) => onPatch({ rateType: v === 'NORMAL' ? '' : v })}
-      />
-      {(books.data?.length ?? 0) > 0 ? (
-        <Chips
-          label={t('wp48.billBook')}
+      <FilterBox label={t('shell.billOptions')} active={Boolean(cart.rateType || cart.billBookId || cart.salesmanId)}>
+        <Chips<RateType | 'NORMAL'>
+          label={t('wp48.rateType')}
           options={[
-            { id: 'NORMAL', label: t('wp48.normalSeries') },
-            ...books.data!.map((b) => ({ id: b.id, label: `${b.name} (${b.nextExample})` })),
+            { id: 'NORMAL', label: t('wp48.rate.normal') },
+            { id: 'CREDIT', label: t('wp48.rate.credit') },
+            { id: 'WHOLESALE', label: t('wp48.rate.wholesale') },
           ]}
-          value={cart.billBookId || 'NORMAL'}
-          onChange={(v) => onPatch({ billBookId: v === 'NORMAL' ? '' : v })}
+          value={cart.rateType || 'NORMAL'}
+          onChange={(v) => onPatch({ rateType: v === 'NORMAL' ? '' : v })}
         />
-      ) : null}
-      {people.length > 8 ? <Field label={t('wp48.findSalesman')} value={find} onChange={setFind} /> : null}
-      {people.length > 0 || cart.salesmanId ? (
-        <Chips
-          label={t('wp48.salesman')}
-          options={[
-            { id: 'NONE', label: t('wp48.noSalesman') },
-            ...shown.map((p) => ({ id: p.id, label: `${p.name} (${p.code})` })),
-          ]}
-          value={cart.salesmanId || 'NONE'}
-          onChange={(v) => onPatch({ salesmanId: v === 'NONE' ? '' : v })}
-        />
-      ) : null}
+        {(books.data?.length ?? 0) > 0 ? (
+          <Chips
+            label={t('wp48.billBook')}
+            options={[
+              { id: 'NORMAL', label: t('wp48.normalSeries') },
+              ...books.data!.map((b) => ({ id: b.id, label: `${b.name} (${b.nextExample})` })),
+            ]}
+            value={cart.billBookId || 'NORMAL'}
+            onChange={(v) => onPatch({ billBookId: v === 'NORMAL' ? '' : v })}
+          />
+        ) : null}
+        {people.length > 8 ? <Field label={t('wp48.findSalesman')} value={find} onChange={setFind} /> : null}
+        {people.length > 0 || cart.salesmanId ? (
+          <Chips
+            label={t('wp48.salesman')}
+            options={[
+              { id: 'NONE', label: t('wp48.noSalesman') },
+              ...shown.map((p) => ({ id: p.id, label: `${p.name} (${p.code})` })),
+            ]}
+            value={cart.salesmanId || 'NONE'}
+            onChange={(v) => onPatch({ salesmanId: v === 'NONE' ? '' : v })}
+          />
+        ) : null}
+      </FilterBox>
       <Field
         label={t('wp48.freight')}
         value={cart.freight ?? ''}

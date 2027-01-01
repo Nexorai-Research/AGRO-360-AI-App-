@@ -8,21 +8,32 @@ import { colors } from './theme';
  * The filters of a list behind one "Filters" button, so the list itself comes first. The filters stay mounted while closed and keep what was
  * chosen; a dot on the button says one of them is in use.
  */
-export function FilterBox({ active, children }: { active?: boolean; children: ReactNode }) {
+export function FilterBox({
+  active,
+  label,
+  icon = 'options-outline',
+  children,
+}: {
+  active?: boolean;
+  label?: string;
+  icon?: 'options-outline' | 'ellipsis-horizontal';
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const name = label ?? t('shell.filters');
   return (
     <View style={s.wrap}>
       <Pressable
         testID="filters-button"
         accessibilityRole="button"
-        accessibilityLabel={t('shell.filters')}
+        accessibilityLabel={name}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
         style={[s.button, (open || active) && s.buttonOn]}
       >
-        <Ionicons name="options-outline" size={18} color={colors.brand} />
-        <Text style={s.text}>{t('shell.filters')}</Text>
+        <Ionicons name={icon} size={18} color={colors.brand} />
+        <Text style={s.text}>{name}</Text>
         {active ? <View style={s.dot} /> : null}
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.brand} />
       </Pressable>

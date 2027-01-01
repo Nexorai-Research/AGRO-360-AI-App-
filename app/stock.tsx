@@ -206,7 +206,7 @@ export default function StockScreen() {
         <Button label={t('stock.scan')} onPress={() => setScanning(true)} />
       </View>
 
-      <FilterBox active={Boolean(place)}>
+      <FilterBox active={Boolean(place || branch || warehouse) || (tab === 'batches' && view !== 'withStock')}>
       {tab === 'stock' ? (
         <View style={s.searchRow}>
           <TextInput
@@ -220,26 +220,6 @@ export default function StockScreen() {
           />
         </View>
       ) : null}
-      </FilterBox>
-      <ClearFilters
-        show={Boolean(text || place || branch || warehouse || product)}
-        onClear={() => {
-          setText('');
-          setPlace('');
-          setBranch(undefined);
-          setWarehouse(undefined);
-          setProduct(undefined);
-        }}
-      />
-
-      {product ? (
-        <View style={s.row}>
-          <Chip label={`${product.name}  ✕`} on onPress={() => setProduct(undefined)} />
-        </View>
-      ) : null}
-      {scanError ? <Banner tone="danger" text={scanError} /> : null}
-
-      <FilterBox active={Boolean(branch || warehouse) || (tab === 'batches' && view !== 'withStock')}>
       {tab === 'batches' ? (
         <View style={s.row}>
           <Chip
@@ -283,6 +263,24 @@ export default function StockScreen() {
       ) : null}
 
       </FilterBox>
+      <ClearFilters
+        show={Boolean(text || place || branch || warehouse || product)}
+        onClear={() => {
+          setText('');
+          setPlace('');
+          setBranch(undefined);
+          setWarehouse(undefined);
+          setProduct(undefined);
+        }}
+      />
+
+      {product ? (
+        <View style={s.row}>
+          <Chip label={`${product.name}  ✕`} on onPress={() => setProduct(undefined)} />
+        </View>
+      ) : null}
+      {scanError ? <Banner tone="danger" text={scanError} /> : null}
+
       <View style={s.body}>{body}</View>
 
       <BarcodeScanner

@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { ConfirmBox } from '@/ui/ConfirmBox';
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -405,12 +406,14 @@ export default function ExpensesScreen() {
           {can(FP.expCreate) ? (
             <Button label={t('fin.expenses.new')} onPress={() => setMode({ m: 'new' })} />
           ) : null}
-          <Chips
-            label={t('fin.statusFilter')}
-            options={STATUSES.map((s) => ({ id: s, label: s ? t(`fin.status.${s}`) : t('fin.all') }))}
-            value={status}
-            onChange={setStatus}
-          />
+          <FilterBox active={status !== ''}>
+            <Chips
+              label={t('fin.statusFilter')}
+              options={STATUSES.map((s) => ({ id: s, label: s ? t(`fin.status.${s}`) : t('fin.all') }))}
+              value={status}
+              onChange={setStatus}
+            />
+          </FilterBox>
           <ReadBox
             queryKey={['fin', uid, 'expenses', status]}
             client={client}

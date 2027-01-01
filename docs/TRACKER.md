@@ -1848,3 +1848,10 @@ Typecheck, lint (no errors) and the full test suite (145 suites, 1805 tests) wer
 - Muted colours, a clear border on cards, chips and boxes. List filters (status, dates, branch, warehouse, report period) sit behind a "Filters" button; search stays visible. On Items the two top buttons share a line.
 - Tests: the screen tests run with the filter panel open (set in `jest.setup.ts`); `__tests__/filter-box.test.tsx` covers the button.
 - Checked: typecheck, lint, automated tests; Home and Items seen on the Android emulator. Not checked on the emulator: the other screens. The APK and demo video made earlier today show the older look.
+
+## Layout fixes after the screen review (1 January 2027, branch ui-spacing-fixes)
+
+- One Filters button on Stock and Purchases; status, period and user filters behind it; rate type, bill book and salesman behind "Bill options".
+- View, Edit and Delete sit inside their row's card (customers, purchase orders). "Add new sale" sits under the list. Invoices show Share and Print, the rest behind "More".
+- Smaller outline buttons, expired batches in red, sign-in in the app's blue.
+- Checked: typecheck, lint, 1809 automated tests. Emulator: Menu groups 11 of 11; main checks 12 of 13 (the script looked for two customer names not on the first screen; the list was showing). Sign-in seen in the release APK, not signed in.

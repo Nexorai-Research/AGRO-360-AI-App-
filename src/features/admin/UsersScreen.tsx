@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { useState } from 'react';
 import { ScrollView, Text, TextInput } from 'react-native';
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -129,17 +130,19 @@ export default function UsersScreen() {
         style={k.input}
       />
       <Button kind="ghost" label={t('users.searchNow')} onPress={() => setQ(text)} />
-      <Chips
-        value={status}
-        label={t('users.statusFilter')}
-        onChange={setStatus}
-        options={[
-          ['', t('users.all')],
-          ['ACTIVE', statusText('ACTIVE')],
-          ['PENDING_INVITE', statusText('PENDING_INVITE')],
-          ['DEACTIVATED', statusText('DEACTIVATED')],
-        ]}
-      />
+      <FilterBox active={status !== ''}>
+        <Chips
+          value={status}
+          label={t('users.statusFilter')}
+          onChange={setStatus}
+          options={[
+            ['', t('users.all')],
+            ['ACTIVE', statusText('ACTIVE')],
+            ['PENDING_INVITE', statusText('PENDING_INVITE')],
+            ['DEACTIVATED', statusText('DEACTIVATED')],
+          ]}
+        />
+      </FilterBox>
       {rows.length === 0 ? <StateView state="empty" message={t('users.empty')} /> : null}
       {rows.map((u) => {
         const open = openId === u.id;

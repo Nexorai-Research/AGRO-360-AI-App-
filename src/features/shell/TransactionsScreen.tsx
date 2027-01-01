@@ -181,7 +181,7 @@ const s = StyleSheet.create({
   tabOn: { borderColor: colors.cta, backgroundColor: colors.ctaSoft },
   tabTxt: { fontSize: 15, color: colors.muted },
   tabTxtOn: { color: colors.cta, fontWeight: '600' },
-  content: { padding: 12, gap: 10, paddingBottom: 90 },
+  content: { padding: 12, gap: 10, paddingBottom: 12 },
   header: { gap: 10 },
   card: { ...surface.card, padding: 16, gap: 10 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -198,6 +198,6 @@ const s = StyleSheet.create({
   linkTxt: { fontSize: 12, color: colors.ink, textAlign: 'center' },
   empty: { textAlign: 'center', color: colors.muted, padding: 24 },
   error: { color: colors.danger },
-  fab: { position: 'absolute', bottom: 14, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingHorizontal: 26, borderRadius: 999, backgroundColor: colors.cta, elevation: 5 },
+  fab: { alignSelf: 'center', marginVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingHorizontal: 26, borderRadius: 999, backgroundColor: colors.cta, elevation: 5 },
   fabTxt: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

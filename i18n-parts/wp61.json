@@ -33,7 +33,9 @@
       "money": "Cash, bank and accounts",
       "utilities": "Important utilities",
       "others": "Others",
-      "filters": "Filters"
+      "filters": "Filters",
+      "billOptions": "Bill options",
+      "moreActions": "More"
     }
   },
   "hi": {
@@ -70,7 +72,9 @@
       "money": "नकद, बैंक और खाते",
       "utilities": "ज़रूरी साधन",
       "others": "अन्य",
-      "filters": "फ़िल्टर"
+      "filters": "फ़िल्टर",
+      "billOptions": "बिल के विकल्प",
+      "moreActions": "और"
     }
   },
   "mr": {
@@ -107,7 +111,9 @@
       "money": "रोख, बँक आणि खाती",
       "utilities": "महत्त्वाची साधने",
       "others": "इतर",
-      "filters": "फिल्टर"
+      "filters": "फिल्टर",
+      "billOptions": "बिलाचे पर्याय",
+      "moreActions": "आणखी"
     }
   }
 }

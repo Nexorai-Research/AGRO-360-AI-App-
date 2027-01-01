@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { PaymentReminders } from '../collections/PaymentReminders';
 import { useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -266,6 +267,9 @@ export default function InvoicesScreen() {
             {can(PERM2.print) ? (
               <Button kind="ghost" label={t('invoices.print')} onPress={() => void printOrPdf(i, false)} />
             ) : null}
+          </View>
+          <FilterBox label={t('shell.moreActions')} icon="ellipsis-horizontal">
+          <View style={s.row}>
             {can(PERM2.print) ? (
               <Button kind="ghost" label={t('invoices.pdf')} onPress={() => void printOrPdf(i, true)} />
             ) : null}
@@ -282,6 +286,7 @@ export default function InvoicesScreen() {
               <Button kind="ghost" label={t('wp48.editBill')} onPress={() => void open(i, 'edit')} />
             ) : null}
           </View>
+          </FilterBox>
           {can(PERM2.print) && i.status === 'FINALIZED' ? (
             docsId === i.id ? (
               <InvoiceDocs id={i.id} number={i.number} />

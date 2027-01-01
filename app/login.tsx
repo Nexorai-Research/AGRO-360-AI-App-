@@ -16,9 +16,9 @@ import { useAuth } from '@/auth/AuthProvider';
 import { config, isConfigured } from '@/config';
 import { LanguagePicker } from '@/ui/LanguagePicker';
 
-// Same look as the web sign-in page (apps/web landing): misty hero, big headline, lime pill button, white sheet.
-const LIME = '#d9f26b';
-const LIME_INK = '#1c2a06';
+// The web sign-in page's layout (misty hero, big headline, pill button, white sheet) in the app's blue.
+const ACCENT = '#2a6496';
+const ON_ACCENT = '#ffffff';
 const INK = '#0d1a12';
 const INK2 = '#4c5a51';
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -156,10 +156,10 @@ export default function Login() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#d7ddd9' },
+  root: { flex: 1, backgroundColor: '#e3ecf5' },
   scroll: { flexGrow: 1 },
   hero: {
-    backgroundColor: '#d7ddd9',
+    backgroundColor: '#e3ecf5',
     paddingHorizontal: 24,
     paddingTop: 56,
     paddingBottom: 96,
@@ -172,7 +172,7 @@ const s = StyleSheet.create({
     bottom: -40,
     height: 170,
     borderRadius: 400,
-    backgroundColor: '#9db0a3',
+    backgroundColor: '#b7c7d8',
     opacity: 0.55,
   },
   hillFront: {
@@ -182,7 +182,7 @@ const s = StyleSheet.create({
     bottom: -90,
     height: 170,
     borderRadius: 400,
-    backgroundColor: '#7f9a86',
+    backgroundColor: '#8fabc6',
     opacity: 0.6,
   },
   nav: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -194,15 +194,15 @@ const s = StyleSheet.create({
     fontFamily: MONO,
     fontSize: 11,
     letterSpacing: 1.2,
-    color: LIME_INK,
-    backgroundColor: LIME,
+    color: ON_ACCENT,
+    backgroundColor: ACCENT,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
     overflow: 'hidden',
   },
   h1: { fontSize: 36, lineHeight: 38, fontWeight: '700', color: '#0b150f', letterSpacing: -1.2 },
-  lead: { fontSize: 15, lineHeight: 23, color: '#243229' },
+  lead: { fontSize: 15, lineHeight: 23, color: '#263445' },
   sheet: {
     flex: 1,
     backgroundColor: '#fff',
@@ -219,19 +219,19 @@ const s = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(13,26,18,0.16)',
-    backgroundColor: '#f6f8f6',
+    backgroundColor: '#f3f6f9',
     paddingHorizontal: 16,
     fontSize: 16,
     color: INK,
   },
   passwordBox: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   passwordInput: { flex: 1, alignSelf: 'stretch', padding: 0, fontSize: 16, color: INK },
-  toggle: { color: '#1f6b3a', fontSize: 14, fontWeight: '700' },
+  toggle: { color: '#2a6496', fontSize: 14, fontWeight: '700' },
   error: { color: '#b4232a', fontSize: 14 },
   pill: {
     minHeight: 54,
     borderRadius: 999,
-    backgroundColor: LIME,
+    backgroundColor: ACCENT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -239,15 +239,15 @@ const s = StyleSheet.create({
     paddingRight: 6,
   },
   pillOff: { opacity: 0.5 },
-  pillTxt: { fontSize: 16, fontWeight: '700', color: LIME_INK },
+  pillTxt: { fontSize: 16, fontWeight: '700', color: ON_ACCENT },
   arrow: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: LIME_INK,
+    backgroundColor: ON_ACCENT,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  arrowTxt: { color: LIME, fontSize: 20, fontWeight: '700' },
+  arrowTxt: { color: ACCENT, fontSize: 20, fontWeight: '700' },
   logo: { width: '100%', height: 70, marginTop: 4 },
 });

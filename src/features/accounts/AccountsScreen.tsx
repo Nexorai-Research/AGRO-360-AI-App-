@@ -1,3 +1,4 @@
+import { FilterBox } from '@/ui/FilterBox';
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -79,15 +80,17 @@ export default function AccountsScreen() {
 
           {tab === 'day' ? (
             <>
-              <Chips
-                label={t('accounts.period')}
-                options={DAYS.map((d) => ({
-                  id: d,
-                  label: t(d === '1' ? 'accounts.today' : 'accounts.lastDays', { count: Number(d) }),
-                }))}
-                value={days}
-                onChange={setDays}
-              />
+              <FilterBox active={days !== '1'}>
+                <Chips
+                  label={t('accounts.period')}
+                  options={DAYS.map((d) => ({
+                    id: d,
+                    label: t(d === '1' ? 'accounts.today' : 'accounts.lastDays', { count: Number(d) }),
+                  }))}
+                  value={days}
+                  onChange={setDays}
+                />
+              </FilterBox>
               <CsvButton path="/reports/day-book" query={{ from, to: today }} fileName={`day-${today}.csv`} />
               <Gate query={day} denied={false} {...gate}>
                 {day.data ? (
