@@ -1,3 +1,4 @@
+import { surface } from '@/ui/theme';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -82,13 +83,13 @@ export default function PurchaseScreen() {
   ];
   const open = (id: string) => router.push({ pathname: '/purchase/[id]', params: { id } });
 
-  const orderCard = (o: OrderRow) => (
+  const orderCard = (o: OrderRow, grouped = false) => (
     <Pressable
       key={o.id}
       accessibilityRole="button"
       accessibilityLabel={`${o.number ?? t('purchase.draft')} ${o.supplierName}`}
       onPress={() => open(o.id)}
-      style={k.card}
+      style={grouped ? { gap: 4, padding: 4 } : k.card}
     >
       <Text style={k.name}>
         {o.number ?? t('purchase.draft')} · {formatINR(o.total)}
@@ -117,14 +118,6 @@ export default function PurchaseScreen() {
 
       {tab === 'orders' ? (
         <>
-          <Chips
-            options={STATUSES.map((s) => ({
-              value: s,
-              label: s ? t(`purchase.status.${s}`, { defaultValue: s }) : t('purchase.all'),
-            }))}
-            value={status}
-            onChange={setStatus}
-          />
           {can(PERM.create) ? (
             <Button label={t('purchase.newOrder')} onPress={() => router.push('/purchase/order-new')} />
           ) : null}
@@ -135,6 +128,16 @@ export default function PurchaseScreen() {
             dates
             extraFiltered={status !== ''}
             onClear={() => setStatus('')}
+            extra={
+            <Chips
+              options={STATUSES.map((s) => ({
+                value: s,
+                label: s ? t(`purchase.status.${s}`, { defaultValue: s }) : t('purchase.all'),
+              }))}
+              value={status}
+              onChange={setStatus}
+            />
+            }
           />
           <Gate
             q={orders}
@@ -143,8 +146,8 @@ export default function PurchaseScreen() {
             isEmpty={(orders.data ?? []).length === 0}
           >
             {filterRows(orders.data ?? [], filter, orderAccessors).map((o) => (
-              <View key={o.id} style={{ gap: 8 }}>
-                {orderCard(o)}
+              <View key={o.id} style={{ ...surface.card, padding: 10, gap: 8 }}>
+                {orderCard(o, true)}
                 <OrderRowActions o={o} onView={() => open(o.id)} />
               </View>
             ))}
@@ -159,7 +162,7 @@ export default function PurchaseScreen() {
           emptyKey="purchase.emptyApprovals"
           isEmpty={(approvals.data ?? []).length === 0}
         >
-          {(approvals.data ?? []).map(orderCard)}
+          {(approvals.data ?? []).map((o) => orderCard(o))}
         </Gate>
       ) : null}
 

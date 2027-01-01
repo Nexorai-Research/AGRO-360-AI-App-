@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Chips, Field, kit } from '@/ui/kit';
@@ -26,7 +27,10 @@ export function ListFilters({
   selects = [],
   extraFiltered = false,
   onClear,
+  extra,
 }: {
+  /** Chips the screen keeps itself, shown inside the same "Filters" panel. */
+  extra?: ReactNode;
   value: ListFilter;
   onChange: (f: ListFilter) => void;
   searchLabel: string;
@@ -47,8 +51,9 @@ export function ListFilters({
   return (
     <>
       <Field label={searchLabel} value={value.q} onChange={(q) => set({ q })} />
-      {(statuses && statuses.length > 0) || selects.length > 0 || paidBy || dates ? (
+      {(statuses && statuses.length > 0) || selects.length > 0 || paidBy || dates || extra ? (
         <FilterBox active={isFiltered({ ...value, q: '' }) || extraFiltered}>
+      {extra}
       {statuses && statuses.length > 0 ? (
         <Chips
           label={t('wp31.status')}

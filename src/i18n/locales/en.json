@@ -9351,6 +9351,8 @@
     "supplierNotListed": "Supplier not in list: add it (bill {{n}})"
   },
   "shell": {
+    "moreActions": "More",
+    "billOptions": "Bill options",
     "filters": "Filters",
     "home": "Home",
     "dashboard": "Dashboard",

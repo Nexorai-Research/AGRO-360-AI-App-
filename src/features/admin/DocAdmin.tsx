@@ -48,7 +48,7 @@ export function DocDashboard({
     />
   );
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {tile(t('documents.all'), d.data.total, '')}
       {tile(t('documents.status.ACTIVE'), d.data.byStatus.ACTIVE ?? 0, 'ACTIVE')}
       {tile(t('documents.status.EXPIRING_SOON'), d.data.byStatus.EXPIRING_SOON ?? 0, 'EXPIRING_SOON')}

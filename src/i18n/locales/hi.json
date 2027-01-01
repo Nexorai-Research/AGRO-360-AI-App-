@@ -9351,6 +9351,8 @@
     "supplierNotListed": "सूची में आपूर्तिकर्ता नहीं: जोड़ें (बिल {{n}})"
   },
   "shell": {
+    "moreActions": "और",
+    "billOptions": "बिल के विकल्प",
     "filters": "फ़िल्टर",
     "home": "होम",
     "dashboard": "डैशबोर्ड",

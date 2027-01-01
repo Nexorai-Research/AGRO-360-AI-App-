@@ -9351,6 +9351,8 @@
     "supplierNotListed": "पुरवठादार यादीत नाही: जोडा (बिल {{n}})"
   },
   "shell": {
+    "moreActions": "आणखी",
+    "billOptions": "बिलाचे पर्याय",
     "filters": "फिल्टर",
     "home": "होम",
     "dashboard": "डॅशबोर्ड",

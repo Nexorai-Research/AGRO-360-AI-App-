@@ -36,19 +36,19 @@ export function Button({
 
 const s = StyleSheet.create({
   btn: {
-    minHeight: 50,
+    minHeight: 46,
     borderRadius: radius,
     backgroundColor: colors.brand,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 22,
+    paddingHorizontal: 18,
     overflow: 'hidden',
     ...shadow.card,
   },
   ghost: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.brand,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
+    backgroundColor: colors.card,
     shadowOpacity: 0,
     elevation: 0,
   },

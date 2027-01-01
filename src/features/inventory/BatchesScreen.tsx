@@ -1,3 +1,4 @@
+import { colors } from '@/ui/theme';
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -90,7 +91,7 @@ export default function BatchesScreen() {
           <Text style={kit.name}>
             {b.skuName} · {b.batchNo}
           </Text>
-          <Text style={kit.sub}>
+          <Text style={[kit.sub, b.status === 'EXPIRED' && { color: colors.danger, fontWeight: '700' }]}>
             {[
               b.status,
               b.expiryDate ? t('batches.expires', { date: b.expiryDate }) : null,
