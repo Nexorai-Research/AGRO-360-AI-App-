@@ -1,13 +1,12 @@
 import type { ApiClient } from '@/api/client';
-import { dec } from '@/money';
-import { newId } from '@/device';
-import { createCustomer } from '../customers/form-api';
-import { postReceipt } from '../collections/api';
+import { dec, formatINR } from '@/money';
+import { pickBranchForModel, type BranchLite, type ProposalAction, type WriteOutcome } from './proposals';
 import type { Block } from './api';
 
 // The hands of the AI assistant (same rules as apps/web/src/assistant-tools.js). The model only decides WHICH tool and with what;
 // the call is made here with the signed-in person's own token, so the server's permission checks apply as on any screen.
-// Whatever changes data is shown first (with the customer name read back from the API, not the model's claim) and runs only after a Yes.
+// A customer or a payment is never written from here: it goes through the server's proposal and approval (proposals.ts), and the card
+// the person confirms shows the rows the server built.
 
 const MAX_RESULT = 7000;
 const MAX_ROWS = 25;
@@ -66,19 +65,20 @@ export function rupees(x: unknown): string | null {
 export interface ToolCtx {
   client: ApiClient;
   can: (permission: string) => boolean;
-  /** Shows a Yes/No card; resolves true on Yes. */
+  /** Shows a Yes/No card; resolves true on Yes. Used for sign-out only (not a business write). */
   confirm: (title: string, rows: [string, string][]) => Promise<boolean>;
-  /**
-   * Web parity 19: whether this server lets the assistant make business changes (`GET /assistant/capabilities`, `chatWrites`).
-   * Asked before a change is even proposed; anything but a clear yes (an error, no answer) means no.
-   */
-  writesAllowed: () => Promise<boolean>;
+  /** The only way to write a business record: the server's proposal, the person's confirmation, then the server's execution. */
+  propose: (
+    action: ProposalAction,
+    args: Record<string, string>,
+    card: { title: string; label: string },
+  ) => Promise<WriteOutcome>;
+  /** What the person typed in this request (never the model's text or a tool result). */
+  words: () => string;
   go: (route: string) => void;
   openCustomer: (id: string) => void;
   setLang: (code: 'en' | 'hi' | 'mr') => void;
   signOut: () => void;
-  /** Today in India time, YYYY-MM-DD. */
-  today: () => string;
 }
 
 type Tool = (input: Record<string, unknown>) => Promise<string>;
@@ -86,13 +86,19 @@ type Tool = (input: Record<string, unknown>) => Promise<string>;
 export const WRITES_OFF =
   'Refused: this server does not allow changes through the assistant. Nothing was changed; the person can use the screen instead.';
 
-/** Asks the server once whether the assistant may make business changes; fails closed (web assistant.js). */
-export async function chatWritesAllowed(c: ApiClient): Promise<boolean> {
-  try {
-    return (await c.get<{ chatWrites?: boolean }>('/assistant/capabilities'))?.chatWrites === true;
-  } catch {
-    return false;
-  }
+export const UNKNOWN_MESSAGE: Record<ProposalAction, string> = {
+  'customer.create':
+    'I could not confirm whether the customer was added. Please check the Customers screen before trying again.',
+  'receipt.create':
+    'I could not confirm whether the payment was recorded. Please check the Receipts screen before trying again, so that it is not recorded twice.',
+};
+/** What the model is told when nothing was saved, or when nobody knows (web assistant-tools.js). */
+function notDone(action: ProposalAction, out: Exclude<WriteOutcome, { status: 'done' }>): string {
+  if (out.status === 'failed') return `Not done: ${out.message} Nothing was changed.`;
+  if (out.status === 'unknown') return `Unknown: ${UNKNOWN_MESSAGE[action]} Do not try again.`;
+  if (out.status === 'blocked') return WRITES_OFF;
+  if (out.status === 'cancelled') return 'The person said no. Nothing was changed.';
+  return 'Not done: the request is no longer waiting. Nothing was changed.';
 }
 
 // ---- the confirmation control (web assistant-confirm.js, WP-I17) ------------------------------------------------------------------------
@@ -179,54 +185,49 @@ export function makeTools(ctx: ToolCtx): Record<string, Tool> {
       if (!ctx.can('customer.create')) return 'Refused: this role cannot add customers.';
       if (typeof name !== 'string' || name.trim().length < 2 || !/^[6-9]\d{9}$/.test(String(mobile ?? '')))
         return 'Not done: a name and a 10-digit mobile starting 6-9 are needed.';
-      if (!(await ctx.writesAllowed())) return WRITES_OFF;
-      const rows: [string, string][] = [
-        ['Name', name.trim()],
-        ['Mobile', String(mobile)],
-      ];
-      if (village) rows.push(['Village', String(village)]);
-      if (gstin) rows.push(['GSTIN', String(gstin)]);
-      if (!(await ctx.confirm(`Add customer ${name.trim()}?`, rows)))
-        return 'The person said no. Nothing was changed.';
-      const body: Record<string, unknown> = { name: name.trim(), mobile: String(mobile) };
-      if (village) body.village = String(village);
-      if (gstin) body.gstin = String(gstin);
-      const made = await createCustomer(ctx.client, body, newId());
-      return `Customer created${made?.id ? ` (id ${made.id})` : ''}.`;
+      const args: Record<string, string> = { name: name.trim(), mobile: String(mobile) };
+      if (village) args.village = String(village);
+      if (gstin) args.gstin = String(gstin);
+      const out = await ctx.propose('customer.create', args, {
+        title: `Add customer ${name.trim()}?`,
+        label: 'Add customer',
+      });
+      // the id only: no more personal data goes back to the model
+      if (out.status === 'done') return `Customer created (id ${out.ref}).`;
+      return notDone('customer.create', out);
     },
-    async record_payment({ customerId, amount, mode, reference }) {
+    async record_payment({ customerId, amount, mode, reference, branch }) {
       if (!ctx.can('receipt.create')) return 'Refused: this role cannot record payments.';
       const amt = rupees(amount);
       if (!amt) return 'Not done: the amount must be more than 0, with at most 2 decimals.';
       if (!MODES.includes(mode as (typeof MODES)[number]))
         return `Not done: the payment mode must be one of ${MODES.join(', ')}.`;
-      if (!(await ctx.writesAllowed())) return WRITES_OFF;
       const c = await customer(customerId);
-      const rows: [string, string][] = [
-        ['Customer', `${c.name}${c.mobile ? ` (${c.mobile})` : ''}`],
-        ['Amount', `₹${amt}`],
-        ['Mode', String(mode)],
-      ];
-      if (reference) rows.push(['Reference', String(reference)]);
-      if (!(await ctx.confirm(`Record ₹${amt} ${String(mode)} from ${c.name}?`, rows)))
-        return 'The person said no. Nothing was changed.';
-      const branches = (
-        await ctx.client.get<{ items: { id: string; status?: string }[] }>('/branches')
-      ).items.filter((b) => b.status === undefined || b.status === 'ACTIVE');
-      if (!branches[0]) throw new Error('there is no active branch to record the payment against');
-      await postReceipt(
-        ctx.client,
+      const branches = (await ctx.client.get<{ items: BranchLite[] }>('/branches')).items ?? [];
+      // resolved BEFORE the card, so the card shows exactly what will be sent
+      const picked = pickBranchForModel(branches, branch, ctx.words());
+      if (!picked.active.length) throw new Error('there is no active branch to record the payment against');
+      if (!picked.branch) {
+        const names = picked.active.map((b) => (b.code ? `${b.name} (${b.code})` : b.name)).join(', ');
+        return `Not done: which branch? Ask the person to choose one of: ${names}. Never choose for them.`;
+      }
+      const out = await ctx.propose(
+        'receipt.create',
         {
           customerId: c.id,
-          branchId: branches[0].id,
+          branchId: picked.branch.id,
           modeCode: String(mode),
           amount: amt,
-          receiptDate: ctx.today(),
           ...(reference ? { reference: String(reference) } : {}),
         },
-        newId(),
+        {
+          title: `Record ${formatINR(amt)} ${String(mode)} from ${c.name}?`,
+          label: `Record ${formatINR(amt)}`,
+        },
       );
-      return `Receipt of ₹${amt} recorded for ${c.name}; it was applied to the oldest dues first.`;
+      if (out.status === 'done')
+        return `Receipt recorded (id ${out.ref}); it was applied to the oldest dues first.`;
+      return notDone('receipt.create', out);
     },
     async set_theme() {
       return 'Not available: the app has one theme.';
