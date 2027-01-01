@@ -209,6 +209,7 @@ interface Brand {
   manufacturerId: string | null;
   manufacturerName: string | null;
   registrationNo: string | null;
+  marketingCompany?: string | null;
   productCount: number;
   status: string;
   version: number;
@@ -230,11 +231,13 @@ function BrandForm({ makers, b, onDone }: { makers: Maker[]; b?: Brand; onDone: 
   const [name, setName] = useState(b?.name ?? '');
   const [maker, setMaker] = useState(b?.manufacturerId ?? '');
   const [reg, setReg] = useState(b?.registrationNo ?? '');
+  const [marketing, setMarketing] = useState(b?.marketingCompany ?? '');
   const save = (confirm: boolean) => {
     const body = {
       name: name.trim(),
       manufacturerId: maker || null,
       registrationNo: blank(reg) ?? null,
+      marketingCompany: blank(marketing) ?? null,
       ...(confirm ? { confirmDuplicate: true } : {}),
     };
     return b
@@ -254,6 +257,7 @@ function BrandForm({ makers, b, onDone }: { makers: Maker[]; b?: Brand; onDone: 
         onChange={setMaker}
       />
       <Field label={t('stkBrand.reg')} value={reg} onChange={setReg} />
+      <Field label={t('wp64.marketing')} value={marketing} onChange={setMarketing} />
       <Msgs w={w} />
       {w.warn ? (
         <>

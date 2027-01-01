@@ -23,6 +23,7 @@ export interface OutcomeBody {
   promiseDate?: string;
 }
 export interface PromiseBody {
+  remindDaysBefore?: number;
   amount: Amount;
   promiseDate: string;
   note?: string;

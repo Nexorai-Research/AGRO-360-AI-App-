@@ -1879,3 +1879,14 @@ Same app, owner's choice. Own sign-in (shop code, mobile, one-time code) and own
 | Item | State | Test |
 |---|---|---|
 | Sign in, dues, UPI pay link, loyalty, crops, recent purchases, sign out | DONE with mocks; opening a UPI app is untested | `__tests__/wp63-portal.test.tsx` (sign-in, data, expired session) |
+
+## Form fields the web had, phase 64 (1 January 2027, branch web-gaps)
+
+Found by listing the fields the server accepts that the web sends and the app never named. This does not prove every form has every field: a name used on one app screen hides its absence on another. Mocked only.
+
+| Item | State | Test |
+|---|---|---|
+| Cost centre on voucher lines, expenses, petty cash spend, recurring expenses, budgets | DONE (request bodies tested; the picker itself is not) | `__tests__/wp64.test.tsx` |
+| Promise reminder 3 days before; survey number on a plot | DONE (request bodies tested) | `__tests__/wp64.test.tsx` |
+| Marketing company on a brand | BUILT, no test of its own | - |
+| Location on a field visit, as the web sends with consent | NOT BUILT: the app's location permission text covers check in and out only, owner decides | - |

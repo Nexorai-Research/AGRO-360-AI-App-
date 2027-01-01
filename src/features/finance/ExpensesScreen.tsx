@@ -1,4 +1,5 @@
 import { FilterBox } from '@/ui/FilterBox';
+import { CostCentrePicker } from '../webgap/CostCentre';
 import { ConfirmBox } from '@/ui/ConfirmBox';
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -331,6 +332,7 @@ function NewExpense({
           onChange={(v) => set({ accountId: v })}
         />
         <Field label={t('fin.expenses.payee')} value={d.payee} onChange={(v) => set({ payee: v })} />
+        <CostCentrePicker value={d.costCentreId ?? ''} onChange={(v) => set({ costCentreId: v })} />
         <Field
           label={t('fin.expenses.amountBeforeTax')}
           value={d.amount}

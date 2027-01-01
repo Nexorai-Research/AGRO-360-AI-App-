@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CostCentrePicker } from '../webgap/CostCentre';
 import { Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -83,6 +84,7 @@ function FundAction({ f, act, onClose }: { f: Fund; act: Act; onClose: () => voi
   });
   const [date, setDate] = useState(todayIST());
   const [accountId, setAccountId] = useState('');
+  const [costCentreId, setCostCentreId] = useState('');
   const [amount, setAmount] = useState('');
   const [narration, setNarration] = useState('');
   const [slip, setSlip] = useState('');
@@ -169,6 +171,7 @@ function FundAction({ f, act, onClose }: { f: Fund; act: Act; onClose: () => voi
               <Field label={t('fin.amount')} value={amount} onChange={setAmount} keyboard="decimal-pad" />
               <Field label={t('fin.petty.whatFor')} value={narration} onChange={setNarration} />
               <Field label={t('fin.petty.slip')} value={slip} onChange={setSlip} />
+              <CostCentrePicker value={costCentreId} onChange={setCostCentreId} />
             </>
           ) : null}
           {act === 'replenish' ? (
@@ -216,6 +219,7 @@ function FundAction({ f, act, onClose }: { f: Fund; act: Act; onClose: () => voi
                     amount: amount.trim(),
                     narration: narration.trim(),
                     ...(slip.trim() ? { slipRef: slip.trim() } : {}),
+                    ...(costCentreId ? { costCentreId: costCentreId } : {}),
                   };
                   void w.go(`spend|${f.id}|${JSON.stringify(body)}`, t('fin.petty.spent'), (c, k) =>
                     fundExpense(c, k, f.id, body),

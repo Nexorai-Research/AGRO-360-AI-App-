@@ -1,0 +1,32 @@
+{
+  "en": {
+    "wp64": {
+      "costCentre": "Cost centre",
+      "none": "None",
+      "marketing": "Marketing company",
+      "remind": "Remind 3 days before",
+      "remindOn": "Reminder on: 3 days before",
+      "surveyNo": "Survey / gat number"
+    }
+  },
+  "hi": {
+    "wp64": {
+      "costCentre": "कॉस्ट सेंटर",
+      "none": "कोई नहीं",
+      "marketing": "मार्केटिंग कंपनी",
+      "remind": "3 दिन पहले याद दिलाएँ",
+      "remindOn": "रिमाइंडर चालू: 3 दिन पहले",
+      "surveyNo": "सर्वे / गट नंबर"
+    }
+  },
+  "mr": {
+    "wp64": {
+      "costCentre": "कॉस्ट सेंटर",
+      "none": "काही नाही",
+      "marketing": "मार्केटिंग कंपनी",
+      "remind": "3 दिवस आधी आठवण द्या",
+      "remindOn": "आठवण सुरू: 3 दिवस आधी",
+      "surveyNo": "सर्वे / गट क्रमांक"
+    }
+  }
+}

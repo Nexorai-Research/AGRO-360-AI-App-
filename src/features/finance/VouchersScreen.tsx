@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { CostCentrePicker } from '../webgap/CostCentre';
 import { Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -341,6 +342,7 @@ function NewVoucher({
                   value={l.narration}
                   onChange={(v) => setLine(i, { narration: v })}
                 />
+                <CostCentrePicker value={l.costCentreId ?? ''} onChange={(v) => setLine(i, { costCentreId: v })} />
                 {d.lines.length > 1 ? (
                   <Button
                     kind="ghost"

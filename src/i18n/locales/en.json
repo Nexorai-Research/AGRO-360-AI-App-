@@ -9550,5 +9550,13 @@
     "amount": "Amount",
     "retry": "Try again",
     "signOut": "Sign out"
+  },
+  "wp64": {
+    "costCentre": "Cost centre",
+    "none": "None",
+    "marketing": "Marketing company",
+    "remind": "Remind 3 days before",
+    "remindOn": "Reminder on: 3 days before",
+    "surveyNo": "Survey / gat number"
   }
 }
