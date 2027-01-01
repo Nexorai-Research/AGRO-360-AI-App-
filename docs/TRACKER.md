@@ -1862,14 +1862,15 @@ Compared with the web repository at commit a8e7c4a by server route and form name
 
 | Item | State | Test |
 |---|---|---|
-| Books and stock reports: consolidation, tax match, cash forecast, six stock reports, profit by bill, audit trail | DONE (no CSV download; stock and bill lists show the first 100) | `__tests__/wp62.test.tsx` (consolidation, stock) |
-| HR settings, Backups (list and back up now) | DONE (backup verify and restore drill are not in the app) | `__tests__/wp62.test.tsx` |
+| Books and stock reports: consolidation, tax match, cash forecast, six stock reports, profit by bill, audit trail | DONE, with CSV for stock, bill profit and audit (lists show the first 100) | `__tests__/wp62.test.tsx` (consolidation, stock) |
+| HR settings, Backups (list and back up now) | DONE | `__tests__/wp62.test.tsx` |
 | Set off a supplier advance, check promises, product stock history | DONE | `__tests__/wp62.test.tsx` |
 | Deactivate, Archive, Activate in the product list; Block sale and Ban on the product page | DONE (list actions tested; product page buttons have no new test) | `__tests__/wp62.test.tsx` |
 | Edit name and notes of a draft price list | DONE | `__tests__/wp62.test.tsx` |
 | Forms & fields on price list and customer document edit | BUILT, no test of its own | - |
 | Farmer portal (OTP sign-in, own bills, dues, loyalty, crops, pay link) | NOT BUILT: owner decides whether it belongs in this app | - |
-| Screen-by-screen comparison of fields, buttons and validations | NOT DONE | - |
+| Write actions compared by method and path (427 the web calls): the 43 not matched by script were found by hand or by file in the app | CHECKED, not run | - |
+| Screen-by-screen comparison of fields and validations | NOT DONE | - |
 
 ## Farmer portal, phase 63 (1 January 2027, branch web-gaps)
 

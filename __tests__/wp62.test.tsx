@@ -158,3 +158,13 @@ it('edits a draft price list with PATCH and the version', async () => {
     }),
   );
 });
+
+it('asks the server for the CSV of the stock report', async () => {
+  mockMe.permissions = ['inventory.view'];
+  mockGet.mockImplementation(async (_p: string, o?: { as?: string }) => (o?.as === 'text' ? 'a,b' : { rows: [] }));
+  await render(<ExtraReportsScreen />, { wrapper });
+  await fireEvent.press(await screen.findByText('Download CSV'));
+  await waitFor(() =>
+    expect(mockGet).toHaveBeenCalledWith('/reports/inventory/stock', { query: { format: 'csv' }, as: 'text' }),
+  );
+});

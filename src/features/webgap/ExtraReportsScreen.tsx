@@ -8,6 +8,7 @@ import { formatINR } from '@/money';
 import { Card, Chips, Gate, Line, Notice, isNetwork, kit, useCan } from '../hr/kit';
 import { shortDate } from '../hr/logic';
 import { todayIST } from '../collections/receipt';
+import { ShareButton, shareCsv } from '../accounts/Parity11';
 import { rangeOf } from '../reports/api';
 import { StateView } from '../stock/StateView';
 import {
@@ -33,6 +34,18 @@ const NEEDS: Record<Kind, string> = {
   audit: GAP_PERMS.audit,
 };
 const money = (v: string | null) => (v === null ? '-' : formatINR(v));
+
+/** The same report as a CSV file (`format=csv`), like the web's download button. */
+function Csv({ path, query, file }: { path: string; query: Record<string, string>; file: string }) {
+  const { t } = useTranslation();
+  const { client } = useAuth();
+  return (
+    <ShareButton
+      label={t('wp11.csv')}
+      load={() => shareCsv(client!, path, { ...query, format: 'csv' }, `${file}.csv`)}
+    />
+  );
+}
 
 /** One query per view; the loading, denied, offline and error states are shared. */
 function View1<T>({
@@ -165,6 +178,7 @@ function Inventory() {
         value={type}
         onChange={setType}
       />
+      <Csv key={type} path={`/reports/inventory/${type}`} query={{}} file={`inventory-${type}`} />
       <View1 name={`inventory-${type}`} load={(c, s) => fetchInventoryReport(c, type, s)}>
         {(d) => (
           <>
@@ -209,6 +223,12 @@ function Bills() {
         value={pay}
         onChange={setPay}
       />
+      <Csv
+        key={`${days}-${pay}`}
+        path="/reports/profitability/bills"
+        query={{ ...range, ...(pay === 'ALL' ? {} : { payType: pay }) }}
+        file="profit-loss-by-bill"
+      />
       <View1 name={`bills-${days}-${pay}`} load={(c, s) => fetchBillProfit(c, range, pay, s)}>
         {(d) => (
           <>
@@ -251,6 +271,7 @@ function Audit() {
         value={days}
         onChange={setDays}
       />
+      <Csv key={days} path="/reports/audit" query={{ ...range }} file="audit-trail" />
       <View1 name={`audit-${days}`} load={(c, s) => fetchAuditReport(c, range, s)}>
         {(d) => (
           <>
