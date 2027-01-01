@@ -9523,5 +9523,32 @@
     },
     "editList": "Edit name and notes",
     "notes": "Notes"
+  },
+  "wp63": {
+    "title": "Farmer portal",
+    "farmer": "Are you a farmer? Sign in here",
+    "intro": "Sign in with your mobile number. The shop sends a one-time code by SMS.",
+    "shop": "Shop code (ask your shop)",
+    "mobile": "10-digit mobile",
+    "code": "6-digit code",
+    "send": "Send code",
+    "signIn": "Sign in",
+    "staff": "Shop staff sign-in",
+    "codeSent": "If this mobile number is registered, a code has been sent.",
+    "wrongCode": "The code is wrong or has expired.",
+    "signInAgain": "Please sign in again.",
+    "noUpi": "This shop has not set up UPI payments.",
+    "noUpiApp": "No UPI app found on this phone.",
+    "dues": "You owe",
+    "pay": "Pay by UPI",
+    "points": "Loyalty points",
+    "tier": "Tier",
+    "crops": "Your crops",
+    "noCrops": "No crops recorded.",
+    "purchases": "Recent purchases",
+    "noPurchases": "No purchases yet.",
+    "amount": "Amount",
+    "retry": "Try again",
+    "signOut": "Sign out"
   }
 }

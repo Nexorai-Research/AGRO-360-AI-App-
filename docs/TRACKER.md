@@ -1870,3 +1870,11 @@ Compared with the web repository at commit a8e7c4a by server route and form name
 | Forms & fields on price list and customer document edit | BUILT, no test of its own | - |
 | Farmer portal (OTP sign-in, own bills, dues, loyalty, crops, pay link) | NOT BUILT: owner decides whether it belongs in this app | - |
 | Screen-by-screen comparison of fields, buttons and validations | NOT DONE | - |
+
+## Farmer portal, phase 63 (1 January 2027, branch web-gaps)
+
+Same app, owner's choice. Own sign-in (shop code, mobile, one-time code) and own token in secure storage, apart from the staff sign-in. Mocked server only: NOT run against the real backend or a phone. Hindi and Marathi need a native speaker review.
+
+| Item | State | Test |
+|---|---|---|
+| Sign in, dues, UPI pay link, loyalty, crops, recent purchases, sign out | DONE with mocks; opening a UPI app is untested | `__tests__/wp63-portal.test.tsx` (sign-in, data, expired session) |

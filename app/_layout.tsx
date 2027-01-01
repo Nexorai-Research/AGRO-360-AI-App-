@@ -32,17 +32,19 @@ function Gate() {
   const pathname = usePathname();
   const pass = useImpersonation(); // while another user's account is open, the banner takes the top gap
   const onLogin = segments[0] === 'login';
+  // the farmer portal has its own sign-in: it needs no staff account
+  const onPortal = segments[0] === 'portal';
   // Until the saved session is checked (and the redirect has happened) show a plain background, never a flash of the wrong screen.
   const covering =
-    status === 'loading' || (status === 'signedOut' && !onLogin) || (status === 'signedIn' && onLogin);
-  const framed = status === 'signedIn' && !onLogin && !covering;
-  const ownTop = onLogin || segments[0] === 'module';
+    status === 'loading' || (status === 'signedOut' && !onLogin && !onPortal) || (status === 'signedIn' && onLogin);
+  const framed = status === 'signedIn' && !onLogin && !onPortal && !covering;
+  const ownTop = onLogin || onPortal || segments[0] === 'module';
   const top = pass ? 0 : insets.top;
   useEffect(() => {
     if (status === 'loading') return;
-    if (status === 'signedOut' && !onLogin) router.replace('/login');
+    if (status === 'signedOut' && !onLogin && !onPortal) router.replace('/login');
     if (status === 'signedIn' && onLogin) router.replace('/');
-  }, [status, segments, router, onLogin]);
+  }, [status, segments, router, onLogin, onPortal]);
   return (
     <View style={{ flex: 1 }}>
       <ImpersonationBanner />
