@@ -206,11 +206,11 @@ describe('goods receipts', () => {
     await press('Post receipt');
     await screen.findByText('The receipt is posted and stock is added.');
     expect(mockPost.mock.calls[0]![0]).toBe('/procurement/goods-receipts/g1/receive');
-    await press('Reverse');
+    await press('Delete GRN-2');
     expect(disabled('Reverse the receipt')).toBe(true);
     await type('Reason (5 or more letters)', 'Wrong supplier');
     await press('Reverse the receipt');
-    await screen.findByText('The receipt is reversed.');
+    await screen.findByText('Receipt deleted.');
     expect(mockPost.mock.calls[1]![0]).toBe('/procurement/goods-receipts/g2/reverse');
     expect(mockPost.mock.calls[1]![1].body).toEqual({ reason: 'Wrong supplier' });
   });

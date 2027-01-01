@@ -19,6 +19,8 @@ import {
   postTransfer,
 } from './api';
 import { checkQty } from './logic';
+import { ListFilters } from '../lists/ListFilters';
+import { distinct, emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
 
 const isNetwork = (e: unknown) => e instanceof ApiError && e.code === 'NETWORK';
 
@@ -43,6 +45,7 @@ export default function TransfersScreen() {
   const [msg, setMsg] = useState<string | null>(null);
   const [failure, setFailure] = useState<ErrorMessage | null>(null);
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<ListFilter>(emptyFilter());
   useEffect(() => {
     const h = setTimeout(() => setQ(search.trim()), 300);
     return () => clearTimeout(h);
@@ -122,6 +125,16 @@ export default function TransfersScreen() {
       />
     );
   }
+
+  // the web's transfers list: search by number, warehouse or status; purpose, status and date filters
+  const rows = list.data ?? [];
+  const shown = filterRows(rows, filter, {
+    text: (x) =>
+      `${x.number} ${whName(x.fromWarehouseId)} ${whName(x.toWarehouseId)} ${x.status} ${x.purpose}`,
+    status: (x) => x.status,
+    date: (x) => x.transferDate,
+    pick: { purpose: (x) => x.purpose },
+  });
 
   return (
     <ScrollView contentContainerStyle={kit.page} keyboardShouldPersistTaps="handled">
@@ -219,8 +232,25 @@ export default function TransfersScreen() {
         </Card>
       ) : null}
 
-      {(list.data ?? []).length === 0 ? <Text style={kit.sub}>{t('transfers.empty')}</Text> : null}
-      {(list.data ?? []).map((x) => (
+      {!mode ? (
+        <ListFilters
+          value={filter}
+          onChange={setFilter}
+          searchLabel={t('wp57.transferSearch')}
+          statuses={distinct(rows, (x) => x.status)}
+          selects={[
+            {
+              key: 'purpose',
+              label: t('wp57.purpose'),
+              options: distinct(rows, (x) => x.purpose).map((p) => ({ id: p, label: p })),
+            },
+          ]}
+          dates
+        />
+      ) : null}
+      {rows.length === 0 ? <Text style={kit.sub}>{t('transfers.empty')}</Text> : null}
+      {rows.length > 0 && shown.length === 0 ? <Text style={kit.sub}>{t('wp31.noMatch')}</Text> : null}
+      {shown.map((x) => (
         <Card key={x.id}>
           <Text style={kit.name}>
             {x.number} · {x.status}

@@ -18,6 +18,8 @@ import {
   type ReceiptDetail,
 } from './sal-api';
 import { useSal } from './sal-hook';
+import { RowActions } from '../lists/RowActions';
+import { ConfirmBox } from '@/ui/ConfirmBox';
 
 /** The text a customer gets for a receipt. Built on the phone from the server's numbers; the server's own receipt document is not used. */
 export function receiptShareText(
@@ -39,6 +41,7 @@ export default function ReceiptsScreen() {
   const allocKey = useActionKey();
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmBack, setConfirmBack] = useState(false);
+  const [allocating, setAllocating] = useState<string | null>(null);
 
   const list = useQuery({
     queryKey: skey(s.userId, 'receipts'),
@@ -191,11 +194,33 @@ export default function ReceiptsScreen() {
             {dec(r.onAccount).gt(0) && r.status === 'ACTIVE' ? (
               <Text style={k.warn}>{t('receipts.onAccount', { amount: formatINR(r.onAccount) })}</Text>
             ) : null}
-            <Button
-              kind="ghost"
-              label={`${t('receipts.open')} ${r.number}`}
-              onPress={() => (setOpenId(r.id), setConfirmBack(false), s.setMsg(null))}
+            <RowActions
+              name={r.number}
+              view={() => (setOpenId(r.id), setConfirmBack(false), s.setMsg(null))}
+              edit={
+                s.can(SPERM.allocate) && r.status === 'ACTIVE' && dec(r.onAccount).gt(0)
+                  ? { run: () => (setAllocating(r.id), s.setMsg(null)) }
+                  : { why: t('wp57.receipt.noEdit') }
+              }
+              remove={{ why: t('wp57.receipt.noDelete') }}
             />
+            {allocating === r.id ? (
+              <ConfirmBox
+                title={t('wp57.receipt.title')}
+                text={t('wp57.receipt.text', { amount: formatINR(r.onAccount), number: r.number })}
+                confirm={t('wp57.receipt.confirm')}
+                cancel={t('wp57.cancel')}
+                busy={s.busy}
+                onConfirm={() =>
+                  void s.act(
+                    t('receipts.allocated'),
+                    () => allocateReceipt(s.client!, r.id, allocKey.keyFor(`a|${r.id}|${r.onAccount}`)),
+                    () => (allocKey.reset(), setAllocating(null)),
+                  )
+                }
+                onCancel={() => setAllocating(null)}
+              />
+            ) : null}
           </View>
         ))}
       </Gate>

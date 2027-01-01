@@ -12,6 +12,8 @@ import { PERM, fetchApprovals, fetchOrders, fetchReceipts, fetchSuppliers, key, 
 import { Gate, retryNetworkOnce } from './Gate';
 import { Chips, k } from './ui';
 import { ListFilters } from '../lists/ListFilters';
+import { GrnActions } from './GrnActions';
+import { OrderRowActions } from './OrderRowActions';
 import { emptyFilter, filterRows, type ListFilter } from '../lists/list-filter';
 
 type Tab = 'orders' | 'approvals' | 'suppliers' | 'receipts';
@@ -126,14 +128,26 @@ export default function PurchaseScreen() {
           {can(PERM.create) ? (
             <Button label={t('purchase.newOrder')} onPress={() => router.push('/purchase/order-new')} />
           ) : null}
-          <ListFilters value={filter} onChange={setFilter} searchLabel={t('wp31.orders.search')} dates />
+          <ListFilters
+            value={filter}
+            onChange={setFilter}
+            searchLabel={t('wp31.orders.search')}
+            dates
+            extraFiltered={status !== ''}
+            onClear={() => setStatus('')}
+          />
           <Gate
             q={orders}
             ns="purchase"
             emptyKey="purchase.emptyOrders"
             isEmpty={(orders.data ?? []).length === 0}
           >
-            {filterRows(orders.data ?? [], filter, orderAccessors).map(orderCard)}
+            {filterRows(orders.data ?? [], filter, orderAccessors).map((o) => (
+              <View key={o.id} style={{ gap: 8 }}>
+                {orderCard(o)}
+                <OrderRowActions o={o} onView={() => open(o.id)} />
+              </View>
+            ))}
           </Gate>
         </>
       ) : null}
@@ -216,6 +230,7 @@ export default function PurchaseScreen() {
                   t(`purchase.status.${g.status}`, { defaultValue: g.status }),
                 ].join(' · ')}
               </Text>
+              <GrnActions g={g} />
             </View>
           ))}
         </Gate>

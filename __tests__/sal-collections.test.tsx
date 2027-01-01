@@ -256,7 +256,7 @@ describe('receipts', () => {
   });
   const open = async () => {
     await render(<ReceiptsScreen />, { wrapper });
-    await fireEvent.press(await screen.findByLabelText('Open RC-1'));
+    await fireEvent.press(await screen.findByLabelText('View RC-1'));
     await screen.findByText('INV-7 · ₹400.00');
   };
   test('list shows the advance on account; detail shows allocations', async () => {
