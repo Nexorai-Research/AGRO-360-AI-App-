@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ProductHistory } from '../webgap/Actions';
+import { SellingSwitches } from './SellingSwitches';
 import { ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -207,6 +209,9 @@ export default function ProductDetailScreen() {
           <Button kind="ghost" label={t('pos.back')} onPress={() => setWarn(null)} />
         </Card>
       ) : null}
+
+      <SellingSwitches p={x} />
+      <ProductHistory productId={x.id} />
 
       <Text style={kit.name}>{t('products.barcodes')}</Text>
       {(codes.data ?? []).length === 0 ? <Text style={kit.sub}>{t('products.noBarcode')}</Text> : null}

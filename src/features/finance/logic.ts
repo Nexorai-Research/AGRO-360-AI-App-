@@ -16,6 +16,7 @@ export interface DraftLine {
   credit: string;
   amount: string;
   narration: string;
+  costCentreId?: string;
 }
 export const emptyLine = (): DraftLine => ({
   accountId: '',
@@ -84,7 +85,11 @@ export function buildVoucher(v: VoucherDraft): Record<string, unknown> {
     ...(v.branchId ? { branchId: v.branchId } : {}),
     ...(v.ref.trim() ? { attachmentRef: v.ref.trim() } : {}),
   };
-  const nar = (l: DraftLine) => (l.narration.trim() ? { narration: l.narration.trim() } : {});
+  // the line's note and cost centre
+  const nar = (l: DraftLine) => ({
+    ...(l.narration.trim() ? { narration: l.narration.trim() } : {}),
+    ...(l.costCentreId ? { costCentreId: l.costCentreId } : {}),
+  });
   if (v.kind === 'CONTRA')
     return { ...head, fromAccountId: v.fromAccountId, toAccountId: v.toAccountId, amount: v.amount.trim() };
   if (v.kind === 'JOURNAL')
@@ -137,6 +142,7 @@ export interface ExpenseDraft {
   ref: string;
   branchId: string;
   notes: string;
+  costCentreId?: string;
 }
 export function buildExpense(f: ExpenseDraft, confirmDuplicate: boolean): Record<string, unknown> {
   return {
@@ -150,6 +156,7 @@ export function buildExpense(f: ExpenseDraft, confirmDuplicate: boolean): Record
     ...(f.ref.trim() ? { attachmentRef: f.ref.trim() } : {}),
     ...(f.branchId ? { branchId: f.branchId } : {}),
     ...(f.notes.trim() ? { notes: f.notes.trim() } : {}),
+    ...(f.costCentreId ? { costCentreId: f.costCentreId } : {}),
     ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
   };
 }
@@ -209,6 +216,7 @@ export function voucherToDraft(v: Voucher): VoucherDraft {
               accountId: l.accountId,
               amount: pos(l.debit) ? l.debit : l.credit,
               narration: nar(l.narration),
+              ...(l.costCentreId ? { costCentreId: l.costCentreId } : {}),
             }
           : emptyLine(),
       ),
@@ -224,6 +232,7 @@ export function voucherToDraft(v: Voucher): VoucherDraft {
             debit: pos(l.debit) ? l.debit : '',
             credit: pos(l.credit) ? l.credit : '',
             narration: nar(l.narration),
+            ...(l.costCentreId ? { costCentreId: l.costCentreId } : {}),
           }
         : emptyLine(),
     ),
@@ -241,6 +250,7 @@ export function expenseToDraft(e: Expense): ExpenseDraft {
     ref: e.attachmentRef ?? '',
     branchId: e.branchId ?? '',
     notes: e.notes ?? '',
+    ...(e.costCentreId ? { costCentreId: e.costCentreId } : {}),
   };
 }
 
@@ -264,6 +274,7 @@ export function fyMonths(fyLabel: string): string[] {
 export interface BudgetRow {
   accountId: string;
   monthly: string;
+  costCentreId?: string;
 }
 export interface BudgetForm {
   name: string;
@@ -288,7 +299,14 @@ export function budgetBody(f: BudgetForm) {
     fyLabel: f.fyLabel,
     lines: f.rows
       .filter((r) => r.accountId && r.monthly.trim())
-      .flatMap((r) => months.map((month) => ({ accountId: r.accountId, month, amount: r.monthly.trim() }))),
+      .flatMap((r) =>
+        months.map((month) => ({
+          accountId: r.accountId,
+          month,
+          amount: r.monthly.trim(),
+          ...(r.costCentreId ? { costCentreId: r.costCentreId } : {}),
+        })),
+      ),
   };
 }
 

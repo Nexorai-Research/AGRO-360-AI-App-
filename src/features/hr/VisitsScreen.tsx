@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { getFix } from '../attendance/location';
 import { ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -44,6 +45,10 @@ export default function VisitsScreen() {
   const [beatId, setBeatId] = useState('');
   const [outcome, setOutcome] = useState<VisitOutcome | ''>('');
   const [notes, setNotes] = useState('');
+  const [share, setShare] = useState(false);
+  const [where, setWhere] = useState<string | null>(null);
+  // one position per action: a retry must send the very same body with the same key
+  const fixed = useRef<{ key: string; geo: { lat?: string; lng?: string; locationConsent?: true } } | null>(null);
   const [planDate, setPlanDate] = useState(today);
   const [planVillage, setPlanVillage] = useState('');
   const [purpose, setPurpose] = useState('');
@@ -77,8 +82,22 @@ export default function VisitsScreen() {
   const send = () => {
     // One key for this visit. The same value is the offlineRef, so even a lost answer cannot store the visit twice.
     const key = keys.keyFor(`visit:${JSON.stringify(visitBody)}`);
+    setWhere(null);
     return act.run(
-      () => recordVisit(client!, { ...visitBody, offlineRef: key }, key),
+      async () => {
+        if (fixed.current?.key !== key) {
+          const p = share ? await getFix() : null;
+          fixed.current = {
+            key,
+            geo: p ? { lat: String(p.lat), lng: String(p.lng), locationConsent: true } : {},
+          };
+        }
+        const geo = fixed.current.geo;
+        const r = await recordVisit(client!, { ...visitBody, ...geo, offlineRef: key }, key);
+        // say plainly what happened to the location instead of silently dropping it
+        if (share && !geo.lat) setWhere(t('wp64.noFix'));
+        else if (r?.locationIgnored) setWhere(t('wp64.locationOff'));
+      },
       t('visits.recorded'),
       () => {
         setMode('list');
@@ -86,6 +105,8 @@ export default function VisitsScreen() {
         setBeatId('');
         setOutcome('');
         setNotes('');
+        setShare(false);
+        fixed.current = null;
         refresh();
       },
     );
@@ -123,6 +144,7 @@ export default function VisitsScreen() {
       </Text>
       <Gate query={beats} denied={!allowed} deniedText={t('visits.denied')} offlineText={t('visits.offline')}>
         {act.msg ? <Notice tone="ok" text={act.msg} /> : null}
+        {where ? <Notice tone="warn" text={where} /> : null}
         {act.failure ? <Notice tone="error" text={act.failure} /> : null}
 
         {mode === 'list' ? (
@@ -154,6 +176,14 @@ export default function VisitsScreen() {
               onChange={setOutcome}
             />
             <Field label={t('visits.notes')} value={notes} onChange={setNotes} />
+            <Button
+              kind={share ? 'primary' : 'ghost'}
+              label={t(share ? 'wp64.shareOn' : 'wp64.share')}
+              onPress={() => {
+                setShare(!share);
+                fixed.current = null;
+              }}
+            />
             {visitErr === 'place' ? <Notice tone="warn" text={t('visits.needPlace')} /> : null}
             <Button
               label={t('visits.save')}

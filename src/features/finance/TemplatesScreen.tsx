@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CostCentrePicker } from '../webgap/CostCentre';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -120,6 +121,7 @@ export default function TemplatesScreen() {
             onChange={(v) => set({ payee: v })}
             error={e('payee', 'fx.tpl.v.payee')}
           />
+          <CostCentrePicker value={f.costCentreId ?? ''} onChange={(v) => set({ costCentreId: v })} />
           <Field
             label={t('fx.amount')}
             value={f.amount}

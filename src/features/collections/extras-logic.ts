@@ -55,10 +55,12 @@ export function promiseErrors(
   if (f.note.trim().length > 500) e.push('noteLong');
   return e;
 }
-export const buildPromise = (f: { amount: string; date: string; note: string }): PromiseBody => ({
+export const buildPromise = (f: { amount: string; date: string; note: string; remind?: boolean }): PromiseBody => ({
   amount: f.amount.trim(),
   promiseDate: f.date.trim(),
   ...(f.note.trim() ? { note: f.note.trim() } : {}),
+  // as on the web: a reminder three days before the promised date
+  ...(f.remind ? { remindDaysBefore: 3 } : {}),
 });
 
 /** Same as the web app (customers-lib.js): months added to a date, held to the last day of a shorter month. */

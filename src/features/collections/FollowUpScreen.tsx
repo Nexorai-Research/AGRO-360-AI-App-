@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EvaluatePromises } from '../webgap/Actions';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -60,6 +61,7 @@ export default function FollowUpScreen() {
   const [pDate, setPDate] = useState('');
   const [pNote, setPNote] = useState('');
   const [split, setSplit] = useState(false);
+  const [remind, setRemind] = useState(false);
   const [count, setCount] = useState('3');
   const [every, setEvery] = useState('1');
 
@@ -143,7 +145,7 @@ export default function FollowUpScreen() {
   function savePromise() {
     setTried(true);
     if (pErr.length > 0 || !customer || (split && !schedule)) return;
-    const body = buildPromise({ amount: pAmount, date: pDate, note: pNote });
+    const body = buildPromise({ amount: pAmount, date: pDate, note: pNote, remind });
     if (schedule) {
       // the promised date is the last instalment's date
       body.installments = schedule;
@@ -170,6 +172,7 @@ export default function FollowUpScreen() {
         setPNote('');
         setTerm('');
         setSplit(false);
+        setRemind(false);
       },
     );
   }
@@ -263,6 +266,14 @@ export default function FollowUpScreen() {
 
       {shown === 'promises' ? (
         <>
+          <EvaluatePromises />
+          {adding ? (
+            <Button
+              kind={remind ? 'primary' : 'ghost'}
+              label={t(remind ? 'wp64.remindOn' : 'wp64.remind')}
+              onPress={() => setRemind(!remind)}
+            />
+          ) : null}
           {!adding ? (
             <Button
               label={t('followup.newPromise')}

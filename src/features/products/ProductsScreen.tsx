@@ -15,6 +15,7 @@ import { LabelSheet } from '../stk/Parity7';
 import { PERM, fetchProducts, pkey, type ProductStatusFilter } from './api';
 import { ClearFilters } from '../lists/ListFilters';
 import { SellingSwitches } from './SellingSwitches';
+import { ProductStatus } from '../webgap/ProductStatus';
 
 const isNetwork = (e: unknown) => e instanceof ApiError && e.code === 'NETWORK';
 
@@ -119,6 +120,7 @@ export default function ProductsScreen() {
             </Text>
           </Pressable>
           <SellingSwitches p={p} />
+          <ProductStatus p={p} />
         </Card>
       ))}
       <View />

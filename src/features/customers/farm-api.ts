@@ -41,6 +41,7 @@ export interface PlotDraft {
   areaUnit: string;
   soilType: string;
   irrigationSource: string;
+  surveyNo?: string;
 }
 
 /** Area: more than 0, at most 1000000, up to 4 decimals. */
@@ -66,6 +67,7 @@ export const plotBody = (d: PlotDraft) => ({
   areaUnit: d.areaUnit,
   ...(d.soilType ? { soilType: d.soilType } : {}),
   ...(d.irrigationSource ? { irrigationSource: d.irrigationSource } : {}),
+  ...(d.surveyNo?.trim() ? { surveyNo: d.surveyNo.trim() } : {}),
 });
 
 export const createFarm = (c: ApiClient, id: string, body: Record<string, unknown>, idempotencyKey: string) =>

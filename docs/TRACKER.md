@@ -1855,3 +1855,38 @@ Typecheck, lint (no errors) and the full test suite (145 suites, 1805 tests) wer
 - View, Edit and Delete sit inside their row's card (customers, purchase orders). "Add new sale" sits under the list. Invoices show Share and Print, the rest behind "More".
 - Smaller outline buttons, expired batches in red, sign-in in the app's blue.
 - Checked: typecheck, lint, 1809 automated tests. Emulator: Menu groups 11 of 11; main checks 12 of 13 (the script looked for two customer names not on the first screen; the list was showing). Sign-in seen in the release APK, not signed in.
+
+## Web gaps, phase 62 (1 January 2027, branch web-gaps)
+
+Compared with the web repository at commit a8e7c4a by server route and form name. Mocked API only: NOT run against the real backend, NOT run on a phone or emulator. Hindi and Marathi texts in `i18n-parts/wp62.json` need a native speaker review.
+
+| Item | State | Test |
+|---|---|---|
+| Books and stock reports: consolidation, tax match, cash forecast, six stock reports, profit by bill, audit trail | DONE, with CSV for stock, bill profit and audit (lists show the first 100) | `__tests__/wp62.test.tsx` (consolidation, stock) |
+| HR settings, Backups (list and back up now) | DONE | `__tests__/wp62.test.tsx` |
+| Set off a supplier advance, check promises, product stock history | DONE | `__tests__/wp62.test.tsx` |
+| Deactivate, Archive, Activate in the product list; Block sale and Ban on the product page | DONE (list actions tested; product page buttons have no new test) | `__tests__/wp62.test.tsx` |
+| Edit name and notes of a draft price list | DONE | `__tests__/wp62.test.tsx` |
+| Forms & fields on price list and customer document edit | BUILT, no test of its own | - |
+| Farmer portal (OTP sign-in, own bills, dues, loyalty, crops, pay link) | NOT BUILT: owner decides whether it belongs in this app | - |
+| Write actions compared by method and path (427 the web calls): the 43 not matched by script were found by hand or by file in the app | CHECKED, not run | - |
+| Screen-by-screen comparison of fields and validations | NOT DONE | - |
+
+## Farmer portal, phase 63 (1 January 2027, branch web-gaps)
+
+Same app, owner's choice. Own sign-in (shop code, mobile, one-time code) and own token in secure storage, apart from the staff sign-in. Mocked server only: NOT run against the real backend or a phone. Hindi and Marathi need a native speaker review.
+
+| Item | State | Test |
+|---|---|---|
+| Sign in, dues, UPI pay link, loyalty, crops, recent purchases, sign out | DONE with mocks; opening a UPI app is untested | `__tests__/wp63-portal.test.tsx` (sign-in, data, expired session) |
+
+## Form fields the web had, phase 64 (1 January 2027, branch web-gaps)
+
+Found by listing the fields the server accepts that the web sends and the app never named. This does not prove every form has every field: a name used on one app screen hides its absence on another. Mocked only.
+
+| Item | State | Test |
+|---|---|---|
+| Cost centre on voucher lines, expenses, petty cash spend, recurring expenses, budgets | DONE (request bodies tested; the picker itself is not) | `__tests__/wp64.test.tsx` |
+| Promise reminder 3 days before; survey number on a plot | DONE (request bodies tested) | `__tests__/wp64.test.tsx` |
+| Marketing company on a brand | BUILT, no test of its own | - |
+| Location on a field visit, only when the person asks (owner approved, permission text updated) | DONE with mocks; not tried on a phone | `__tests__/wp64-visit.test.tsx` |

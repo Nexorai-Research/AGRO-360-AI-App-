@@ -1,4 +1,5 @@
 import { type ComponentRef, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
 import {
   Image,
   KeyboardAvoidingView,
@@ -25,6 +26,7 @@ const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 export default function Login() {
   const { t } = useTranslation();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { signIn, signInWithPassword } = useAuth();
   const [name, setName] = useState('');
@@ -70,7 +72,12 @@ export default function Login() {
           <View style={s.hillBack} />
           <View style={s.hillFront} />
           <View style={s.nav}>
-            <Image source={require('../assets/icon.png')} style={s.mark} accessibilityIgnoresInvertColors />
+            <Image
+              source={require('../assets/brand/agro360-mark.png')}
+              style={s.mark}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
             <Text style={s.brand}>{t('app.name')}</Text>
           </View>
           <View style={s.copy}>
@@ -142,6 +149,10 @@ export default function Login() {
             </View>
           </Pressable>
 
+          <Pressable accessibilityRole="button" onPress={() => router.push('/portal' as never)} hitSlop={8}>
+            <Text style={s.farmer}>{t('wp63.farmer')}</Text>
+          </Pressable>
+
           <LanguagePicker />
           <Image
             source={require('../assets/brand/medhavya-logo.jpg')}
@@ -186,7 +197,8 @@ const s = StyleSheet.create({
     opacity: 0.6,
   },
   nav: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  mark: { width: 34, height: 34, borderRadius: 8 },
+  mark: { width: 30, height: 52 },
+  farmer: { textAlign: 'center', color: ACCENT, fontSize: 15, fontWeight: '700', paddingVertical: 8 },
   brand: { fontSize: 19, fontWeight: '700', color: INK, letterSpacing: -0.3 },
   copy: { marginTop: 36, gap: 14 },
   tag: {

@@ -125,6 +125,7 @@ export const interBody = (f: InterForm) => ({
 
 // ---- recurring expense ----
 export interface TemplateForm {
+  costCentreId?: string;
   name: string;
   accountId: string;
   payee: string;
@@ -153,4 +154,5 @@ export const templateBody = (f: TemplateForm) => ({
   amount: dec(f.amount.trim()).toFixed(2),
   dayOfMonth: Number(f.dayOfMonth.trim()),
   startDate: f.startDate.trim(),
+  ...(f.costCentreId ? { costCentreId: f.costCentreId } : {}),
 });

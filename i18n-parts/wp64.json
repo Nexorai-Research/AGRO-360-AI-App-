@@ -1,0 +1,44 @@
+{
+  "en": {
+    "wp64": {
+      "costCentre": "Cost centre",
+      "none": "None",
+      "marketing": "Marketing company",
+      "remind": "Remind 3 days before",
+      "remindOn": "Reminder on: 3 days before",
+      "surveyNo": "Survey / gat number",
+      "share": "Save my location with this visit",
+      "shareOn": "Location will be saved",
+      "noFix": "The visit is saved. Your location could not be read.",
+      "locationOff": "The visit is saved, but location capture is switched off for your shop, so it was not stored."
+    }
+  },
+  "hi": {
+    "wp64": {
+      "costCentre": "कॉस्ट सेंटर",
+      "none": "कोई नहीं",
+      "marketing": "मार्केटिंग कंपनी",
+      "remind": "3 दिन पहले याद दिलाएँ",
+      "remindOn": "रिमाइंडर चालू: 3 दिन पहले",
+      "surveyNo": "सर्वे / गट नंबर",
+      "share": "इस विज़िट के साथ मेरी लोकेशन सेव करें",
+      "shareOn": "लोकेशन सेव होगी",
+      "noFix": "विज़िट सेव हो गई। आपकी लोकेशन नहीं मिल पाई।",
+      "locationOff": "विज़िट सेव हो गई, पर आपकी दुकान में लोकेशन बंद है, इसलिए वह सेव नहीं हुई।"
+    }
+  },
+  "mr": {
+    "wp64": {
+      "costCentre": "कॉस्ट सेंटर",
+      "none": "काही नाही",
+      "marketing": "मार्केटिंग कंपनी",
+      "remind": "3 दिवस आधी आठवण द्या",
+      "remindOn": "आठवण सुरू: 3 दिवस आधी",
+      "surveyNo": "सर्वे / गट क्रमांक",
+      "share": "या भेटीसोबत माझे लोकेशन सेव्ह करा",
+      "shareOn": "लोकेशन सेव्ह होईल",
+      "noFix": "भेट सेव्ह झाली. तुमचे लोकेशन मिळाले नाही.",
+      "locationOff": "भेट सेव्ह झाली, पण तुमच्या दुकानात लोकेशन बंद आहे, म्हणून ते सेव्ह झाले नाही."
+    }
+  }
+}

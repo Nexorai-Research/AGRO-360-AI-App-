@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CostCentrePicker } from '../webgap/CostCentre';
 import { Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -78,6 +79,7 @@ export function NewBudget() {
             onChange={(monthly) => setRow(i, { monthly })}
             keyboard="decimal-pad"
           />
+          <CostCentrePicker value={r.costCentreId ?? ''} onChange={(v) => setRow(i, { costCentreId: v })} />
         </View>
       ))}
       {tried && (errs.includes('rows') || errs.includes('amount')) ? (

@@ -26,6 +26,8 @@ import {
   validDay,
 } from './kit';
 import { AssignmentsCard, BulkTaxCard } from './Parity2';
+import { Missing, useFieldRules } from '../adm/fieldcfg';
+import { EditPriceList } from '../webgap/EditPriceList';
 
 // Catalogue masters. Paths and permissions from apps/api/src/catalogue.controller.ts and apps/web/src/pages/products.js.
 const REGULATED = ['NONE', 'FERTILIZER', 'PESTICIDE', 'SEED'] as const;
@@ -207,6 +209,7 @@ interface Brand {
   manufacturerId: string | null;
   manufacturerName: string | null;
   registrationNo: string | null;
+  marketingCompany?: string | null;
   productCount: number;
   status: string;
   version: number;
@@ -228,11 +231,13 @@ function BrandForm({ makers, b, onDone }: { makers: Maker[]; b?: Brand; onDone: 
   const [name, setName] = useState(b?.name ?? '');
   const [maker, setMaker] = useState(b?.manufacturerId ?? '');
   const [reg, setReg] = useState(b?.registrationNo ?? '');
+  const [marketing, setMarketing] = useState(b?.marketingCompany ?? '');
   const save = (confirm: boolean) => {
     const body = {
       name: name.trim(),
       manufacturerId: maker || null,
       registrationNo: blank(reg) ?? null,
+      marketingCompany: blank(marketing) ?? null,
       ...(confirm ? { confirmDuplicate: true } : {}),
     };
     return b
@@ -252,6 +257,7 @@ function BrandForm({ makers, b, onDone }: { makers: Maker[]; b?: Brand; onDone: 
         onChange={setMaker}
       />
       <Field label={t('stkBrand.reg')} value={reg} onChange={setReg} />
+      <Field label={t('wp64.marketing')} value={marketing} onChange={setMarketing} />
       <Msgs w={w} />
       {w.warn ? (
         <>
@@ -767,6 +773,7 @@ function ListDetail({ id, onBack }: { id: string; onBack: () => void }) {
               </Text>
               <Text style={kit.sub}>{t('stkPrice.assigned', { count: x.assignments.length })}</Text>
             </Card>
+            {manage && draft ? <EditPriceList key={x.version} x={x} /> : null}
             <Msgs w={w} />
             {manage ? (
               <View style={kit.row}>
@@ -874,6 +881,8 @@ export function PriceListsScreen() {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [kind, setKind] = useState<string>('RETAIL');
+  const fc = useFieldRules(form ? 'price_lists.create' : null);
+  const missing = fc.missing({ code, name }, { code: t('stkPrice.code'), name: t('stkPrice.name') });
   return (
     <Page title={t('stkPrice.title')} hint={t('stkPrice.hint')} allowed={can('product.view')}>
       {open ? (
@@ -883,8 +892,9 @@ export function PriceListsScreen() {
           {can('pricing.manage') ? <Btn label={t('stkPrice.new')} onPress={() => setForm(!form)} /> : null}
           {form ? (
             <Card>
-              <Field label={t('stkPrice.code')} value={code} onChange={setCode} />
-              <Field label={t('stkPrice.name')} value={name} onChange={setName} />
+              <Field label={fc.label('code', t('stkPrice.code'))} value={code} onChange={setCode} />
+              <Field label={fc.label('name', t('stkPrice.name'))} value={name} onChange={setName} />
+              <Missing names={missing} />
               <Chips
                 label={t('stkPrice.kind')}
                 options={KINDS.map((k) => ({ id: k as string, label: k }))}
@@ -894,7 +904,7 @@ export function PriceListsScreen() {
               <Msgs w={w} />
               <Btn
                 label={t('stkPrice.create')}
-                disabled={w.busy || !code.trim() || !name.trim()}
+                disabled={w.busy || !code.trim() || !name.trim() || missing.length > 0}
                 onPress={() =>
                   void w.post(
                     '/price-lists',

@@ -161,6 +161,9 @@ export function FarmEditor({ customerId }: { customerId: string }) {
                 onChange={(v) => setPlot({ ...plot, farmId: v })}
               />
               {input(t('farm.plotName'), plot.name, (v) => setPlot({ ...plot, name: v }))}
+              {plotFc.shown('surveyNo')
+                ? input(t('wp64.surveyNo'), plot.surveyNo ?? '', (v) => setPlot({ ...plot, surveyNo: v }))
+                : null}
               {input(t('farm.area'), plot.areaValue, (v) => setPlot({ ...plot, areaValue: v }), true)}
               <Chips
                 label={t('farm.unitLabel')}

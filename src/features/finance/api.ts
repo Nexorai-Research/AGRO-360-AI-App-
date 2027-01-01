@@ -63,6 +63,7 @@ export interface VoucherLine {
   debit: string;
   credit: string;
   narration: string | null;
+  costCentreId?: string | null;
 }
 export interface Voucher {
   id: string;
@@ -118,6 +119,7 @@ export interface GeneralLedger {
 }
 
 export interface Expense {
+  costCentreId?: string | null;
   id: string;
   expenseNo: string;
   expenseDate: string;
